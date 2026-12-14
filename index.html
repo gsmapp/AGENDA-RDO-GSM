@@ -2884,6 +2884,7 @@
             recurringHistory = imported.recurringHistory;
             localStorage.setItem(getRecHistoryStorageKey(), JSON.stringify(recurringHistory));
           }
+          scheduleCloudSync();
           renderWeek();
           renderReminders();
           checkReminders();
@@ -3103,6 +3104,7 @@
             agendaData[dk] = temp.innerHTML;
           });
           recurringHistory = recurringHistory.filter(h => h.id !== item.id);
+          deleteCloudRecord('agenda_recorrencias', item.id);
           localStorage.setItem(getRecHistoryStorageKey(), JSON.stringify(recurringHistory));
           persistData();
           renderWeek();
@@ -3217,6 +3219,7 @@
     function persistStandaloneNotes() {
       try {
         localStorage.setItem(getNotesStorageKey(), JSON.stringify(standaloneNotes));
+        scheduleCloudSync();
         return true;
       } catch (err) {
         alert('Espaço de armazenamento cheio ao salvar nota.');
@@ -3451,6 +3454,7 @@
           const doDelete = () => {
             if (!confirm(`Excluir permanentemente a nota "${titleText}"?`)) return;
             standaloneNotes = standaloneNotes.filter(n => n.id !== note.id);
+            deleteCloudRecord('agenda_bloco_notas', note.id);
             persistStandaloneNotes();
             renderNotesGrid();
           };
@@ -4429,17 +4433,22 @@
     async function pullFromSupabase() {
       if (!(await ensureValidSession())) return;
       setSyncBadge('syncing', '↻ Sincronizando...');
+      const headers = {
+        'apikey': sbSession.key,
+        'Authorization': 'Bearer ' + sbSession.access_token
+      };
+      const uid = encodeURIComponent(sbSession.user_id);
+
       try {
-        const endpoint = sbSession.url + '/rest/v1/' + encodeURIComponent(sbSession.table) +
-          '?user_id=eq.' + encodeURIComponent(sbSession.user_id) + '&select=date_key,content,rdo_data';
-        const res = await fetch(endpoint, {
-          headers: {
-            'apikey': sbSession.key,
-            'Authorization': 'Bearer ' + sbSession.access_token
-          }
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = await res.json();
+        const [resAgenda, resNotas, resRec] = await Promise.all([
+          fetch(`${sbSession.url}/rest/v1/${encodeURIComponent(sbSession.table)}?user_id=eq.${uid}&select=date_key,content,rdo_data`, { headers }),
+          fetch(`${sbSession.url}/rest/v1/agenda_bloco_notas?user_id=eq.${uid}&select=id,title,body,color_id,locked,created_at_ms,updated_at_ms`, { headers }),
+          fetch(`${sbSession.url}/rest/v1/agenda_recorrencias?user_id=eq.${uid}&select=id,descricao,freq,freq_label,quantidade,start_date,valor_obs,date_keys`, { headers })
+        ]);
+
+        if (!resAgenda.ok) throw new Error('HTTP Agenda ' + resAgenda.status);
+
+        const rows = await resAgenda.json();
         if (Array.isArray(rows)) {
           rows.forEach(row => {
             if (row.date_key && typeof row.content === 'string') {
@@ -4453,10 +4462,76 @@
           localStorage.setItem(rdoStoreKey, JSON.stringify(rdoData));
           renderWeek();
         }
+
+        if (resNotas.ok) {
+          const noteRows = await resNotas.json();
+          if (Array.isArray(noteRows)) {
+            const noteMap = new Map(standaloneNotes.map(n => [n.id, n]));
+            noteRows.forEach(r => {
+              if (!r.id) return;
+              const localNote = noteMap.get(r.id);
+              const remoteUpdated = Number(r.updated_at_ms) || 0;
+              if (!localNote || remoteUpdated >= (Number(localNote.updatedAt) || 0)) {
+                noteMap.set(r.id, {
+                  id: r.id,
+                  title: r.title || 'Nota sem título',
+                  body: r.body || '',
+                  colorId: r.color_id || 'c01',
+                  locked: !!r.locked,
+                  createdAt: Number(r.created_at_ms) || Date.now(),
+                  updatedAt: remoteUpdated || Date.now()
+                });
+              }
+            });
+            standaloneNotes = Array.from(noteMap.values());
+            localStorage.setItem(getNotesStorageKey(), JSON.stringify(standaloneNotes));
+            if (typeof renderNotesGrid === 'function') renderNotesGrid();
+          }
+        }
+
+        if (resRec.ok) {
+          const recRows = await resRec.json();
+          if (Array.isArray(recRows)) {
+            const recMap = new Map(recurringHistory.map(item => [item.id, item]));
+            recRows.forEach(r => {
+              if (!r.id) return;
+              recMap.set(r.id, {
+                id: r.id,
+                desc: r.descricao || '',
+                freq: r.freq || 'mensal',
+                freqLabel: r.freq_label || 'Mensal',
+                count: Number(r.quantidade) || 1,
+                startStr: r.start_date || '',
+                value: r.valor_obs || '',
+                dateKeys: Array.isArray(r.date_keys) ? r.date_keys : []
+              });
+            });
+            recurringHistory = Array.from(recMap.values());
+            localStorage.setItem(getRecHistoryStorageKey(), JSON.stringify(recurringHistory));
+            if (typeof renderRecurringHistory === 'function') renderRecurringHistory();
+          }
+        }
+
         setSyncBadge('online', '● Nuvem');
       } catch (err) {
         console.warn('Sincronização pull falhou (modo offline):', err);
         setSyncBadge('offline', '● Offline');
+      }
+    }
+
+    async function deleteCloudRecord(tableName, recordId) {
+      if (!(await ensureValidSession()) || !recordId) return;
+      try {
+        const endpoint = `${sbSession.url}/rest/v1/${encodeURIComponent(tableName)}?user_id=eq.${encodeURIComponent(sbSession.user_id)}&id=eq.${encodeURIComponent(recordId)}`;
+        await fetch(endpoint, {
+          method: 'DELETE',
+          headers: {
+            'apikey': sbSession.key,
+            'Authorization': 'Bearer ' + sbSession.access_token
+          }
+        });
+      } catch (err) {
+        console.warn(`Falha ao excluir registro ${recordId} de ${tableName}:`, err);
       }
     }
 
@@ -4470,32 +4545,86 @@
     async function pushToSupabase() {
       if (!(await ensureValidSession())) return;
       setSyncBadge('syncing', '↻ Salvando...');
+      const headers = {
+        'Content-Type': 'application/json',
+        'apikey': sbSession.key,
+        'Authorization': 'Bearer ' + sbSession.access_token,
+        'Prefer': 'resolution=merge-duplicates'
+      };
+
       try {
+        const requests = [];
+
         const allKeys = new Set([...Object.keys(agendaData), ...Object.keys(rdoData)]);
-        const payload = Array.from(allKeys).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).map(dateKey => ({
-          user_id: sbSession.user_id,
-          user_email: sbSession.user_email,
-          date_key: dateKey,
-          content: agendaData[dateKey] || '',
-          rdo_data: rdoData[dateKey] || [],
-          updated_at: new Date().toISOString()
-        }));
-        if (!payload.length) {
-          setSyncBadge('online', '● Nuvem');
-          return;
+        const agendaPayload = Array.from(allKeys)
+          .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k))
+          .map(dateKey => ({
+            user_id: sbSession.user_id,
+            user_email: sbSession.user_email,
+            date_key: dateKey,
+            content: agendaData[dateKey] || '',
+            rdo_data: rdoData[dateKey] || [],
+            updated_at: new Date().toISOString()
+          }));
+
+        if (agendaPayload.length) {
+          requests.push(
+            fetch(`${sbSession.url}/rest/v1/${encodeURIComponent(sbSession.table)}?on_conflict=user_id,date_key`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(agendaPayload)
+            })
+          );
         }
-        const endpoint = sbSession.url + '/rest/v1/' + encodeURIComponent(sbSession.table) + '?on_conflict=user_id,date_key';
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': sbSession.key,
-            'Authorization': 'Bearer ' + sbSession.access_token,
-            'Prefer': 'resolution=merge-duplicates'
-          },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        if (standaloneNotes.length) {
+          const notesPayload = standaloneNotes.map(n => ({
+            id: n.id,
+            user_id: sbSession.user_id,
+            user_email: sbSession.user_email,
+            title: n.title || 'Nota sem título',
+            body: n.body || '',
+            color_id: n.colorId || 'c01',
+            locked: !!n.locked,
+            created_at_ms: Number(n.createdAt) || Date.now(),
+            updated_at_ms: Number(n.updatedAt) || Date.now()
+          }));
+
+          requests.push(
+            fetch(`${sbSession.url}/rest/v1/agenda_bloco_notas?on_conflict=user_id,id`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(notesPayload)
+            })
+          );
+        }
+
+        if (recurringHistory.length) {
+          const recPayload = recurringHistory.map(r => ({
+            id: r.id,
+            user_id: sbSession.user_id,
+            user_email: sbSession.user_email,
+            descricao: r.desc || '',
+            freq: r.freq || 'mensal',
+            freq_label: r.freqLabel || 'Mensal',
+            quantidade: Number(r.count) || 1,
+            start_date: r.startStr || '',
+            valor_obs: r.value || '',
+            date_keys: Array.isArray(r.dateKeys) ? r.dateKeys : []
+          }));
+
+          requests.push(
+            fetch(`${sbSession.url}/rest/v1/agenda_recorrencias?on_conflict=user_id,id`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(recPayload)
+            })
+          );
+        }
+
+        const results = await Promise.all(requests);
+        if (results.some(r => !r.ok)) throw new Error('Falha ao salvar uma ou mais tabelas');
+
         setSyncBadge('online', '● Nuvem');
       } catch (err) {
         console.warn('Sincronização push falhou (salvo localmente):', err);
