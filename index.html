@@ -1,0 +1,4617 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Agenda GSM</title>
+  <style>
+    :root {
+      /* CORES ESTRUTURAIS - AZUL PUXADO PARA O ROXO */
+      --bg-app: #6062b8;
+      --header-bg: #7c7fd4;
+      --header-text: #ffffff;
+      --notebook-bg: #ffffff;
+      --text-color: #1e293b;
+      --line-color: rgba(96, 98, 184, 0.35);
+      --border-color: #4b4da3;
+      
+      /* BARRA INTEGRADA NO HEADER */
+      --toolbar-bg: #b2cca8;
+      --toolbar-text: #0f2918;
+      --dropdown-bg: #ffffff;
+      --dropdown-text: #081321;
+      
+      --header-height: 65px;
+    }
+
+    body.dark-mode {
+      /* CORES ESTRUTURAIS - MODO ESCURO */
+      --bg-app: #101226;
+      --header-bg: #1c1e42;
+      --header-text: #dcdffd;
+      --notebook-bg: #0d0f1a;
+      --text-color: #f1f5f9;
+      --line-color: rgba(255, 255, 255, 0.08);
+      --border-color: #2b2e5c;
+      
+      /* BARRA INTEGRADA NOTURNA */
+      --toolbar-bg: #182e22;
+      --toolbar-text: #c0ebd2;
+      --dropdown-bg: #101a28;
+      --dropdown-text: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    /* dvh evita que a barra de endereço do celular esconda o rodapé */
+    body { height: 100dvh; }
+
+    body {
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      color: var(--text-color);
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* BARRA SUPERIOR FIXA */
+    .header-container {
+      position: fixed;
+      top: 4px;
+      left: 4px;
+      right: 4px;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--bg-app);
+      padding: 4px;
+      flex-shrink: 0;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 4px;
+      color: var(--header-text);
+      flex-shrink: 0;
+      gap: 4px;
+      flex-wrap: nowrap;
+      background: rgba(0,0,0,0.12);
+      border-radius: 6px;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .top-left {
+      overflow-x: auto;
+      max-width: calc(100vw - 125px);
+      scrollbar-width: none;
+    }
+    .top-left::-webkit-scrollbar { display: none; }
+
+    /* BARRA DE FERRAMENTAS - UMA ÚNICA FILEIRA, BOTÕES UNIFORMES */
+    .toolbar-inline {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      background: var(--toolbar-bg);
+      padding: 4px 6px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      position: relative;
+      z-index: 1;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .toolbar-inline::-webkit-scrollbar { height: 4px; }
+    .toolbar-inline::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.25); border-radius: 2px; }
+
+    .toolbar-separator {
+      width: 1px;
+      height: 22px;
+      background-color: rgba(0, 0, 0, 0.25);
+      margin: 0 2px;
+      flex: 0 0 auto;
+    }
+
+    body.dark-mode .toolbar-separator { background-color: rgba(255, 255, 255, 0.25); }
+
+    .btn-icon {
+      background: rgba(255, 255, 255, 0.25);
+      color: var(--header-text);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      height: 30px;
+      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      transition: background 0.2s ease;
+    }
+
+    .tool-btn {
+      height: 30px;
+      min-width: 32px;
+      padding: 0 7px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: filter 0.15s ease, transform 0.05s ease;
+    }
+
+    .tool-btn b, .tool-btn i { font-size: 0.88rem; }
+
+    .toolbar-inline select {
+      height: 30px;
+      padding: 0 4px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      flex: 0 0 auto;
+    }
+
+    #tool-size { width: 60px; }
+    #tool-font { width: 96px; }
+    #tool-color { width: 76px; }
+
+    body.dark-mode .btn-icon { background: rgba(255, 255, 255, 0.08); }
+
+    .btn-icon:hover, .tool-btn:hover { filter: brightness(0.9); }
+
+    .tool-btn:active, .btn-icon:active { transform: translateY(1px); }
+
+    @media screen and (max-width: 620px) {
+      .btn-icon { height: 28px; padding: 0 6px; font-size: 0.72rem; }
+      .top-bar { gap: 3px; }
+    }
+
+    .app-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--header-text);
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    /* PILHA DE CAMADAS: BARRA DE EDIÇÃO (1) < BARRA SUPERIOR (2) < MENU ⋮ (3) */
+    .menu-container { position: relative; z-index: 3; }
+    .top-bar { position: relative; z-index: 2; }
+
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 110%;
+      right: 0;
+      background: var(--dropdown-bg);
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      width: 210px;
+      z-index: 3;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .dropdown-menu.show {
+      display: block;
+    }
+
+    .dropdown-item {
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: var(--dropdown-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border-bottom: 1px solid var(--line-color);
+    }
+
+    .dropdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .dropdown-item:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .badge-auto {
+      font-size: 0.65rem;
+      padding: 2px 5px;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+
+    .badge-auto.on { background: #10b981; color: #ffffff; }
+    .badge-auto.off { background: #ef4444; color: #ffffff; }
+
+    select, input[type="date"] {
+      padding: 1px 3px;
+      border-radius: 3px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      font-size: 0.7rem;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* DROPDOWN CUSTOMIZADO DE HIGHLIGHT (GRIFAR) */
+    .custom-select-container {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+    }
+
+    .custom-select-trigger {
+      height: 30px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      font-size: 0.76rem;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-weight: 600;
+      white-space: nowrap;
+      user-select: none;
+      flex: 0 0 auto;
+    }
+
+    .custom-select-dropdown {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background: var(--dropdown-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      z-index: 100000 !important;
+      min-width: 130px;
+      padding: 4px 0;
+    }
+
+    .custom-select-dropdown.show { display: block !important; }
+
+    .color-option {
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--dropdown-text);
+      font-weight: 500;
+    }
+
+    .color-option:hover {
+      background: rgba(0,0,0,0.08);
+    }
+
+    .color-box {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      border: 1px solid rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+
+    /* ÁREA DE TRABALHO ANCORADA NO TOPO E NO RODAPÉ DA TELA */
+    .app-workspace {
+      position: fixed;
+      top: calc(var(--header-height, 96px) + 6px);
+      right: 4px;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      left: 4px;
+      display: flex;
+      gap: 6px;
+      padding: 0;
+      margin: 0;
+      height: auto;
+      min-height: 0;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    /* LATERAL ESQUERDA - PAINEL DE MINIATURAS (15%) */
+    .sidebar-thumbnails {
+      width: 15%;
+      min-width: 85px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      height: 100%;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    /* MINIATURAS QUADRADAS (LARGURA = ALTURA) */
+    .thumb-card {
+      background: var(--notebook-bg);
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      overflow: hidden;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .thumb-card:hover {
+      transform: scale(1.02);
+      filter: brightness(0.98);
+    }
+
+    .thumb-card.active {
+      border: 2px solid #2563eb;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .thumb-header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1px 3px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      user-select: none;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border-color);
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .thumb-card.active .thumb-header {
+      background: #2563eb;
+    }
+
+    .thumb-preview {
+      padding: 2px 3px;
+      font-size: 0.55rem;
+      color: var(--text-color);
+      opacity: 0.75;
+      overflow: hidden;
+      pointer-events: none;
+      line-height: 1.1;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    /* PAINEL DIREITO - DIA ABERTO (85%) */
+    .main-view {
+      width: 85%;
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .day-box {
+      background: var(--notebook-bg);
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      display: none;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+      box-shadow: 0 2px 6px rgba(15, 30, 51, 0.15);
+    }
+
+    .day-box.active-view {
+      display: flex;
+    }
+
+    .day-header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 4px 10px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      user-select: none;
+      height: 30px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-print-day {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      border-radius: 3px;
+      color: var(--header-text);
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 2px 6px;
+    }
+
+    .btn-print-day:hover {
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    .day-date {
+      font-weight: 400;
+      opacity: 0.9;
+      font-size: 0.78rem;
+    }
+
+    .today-flag {
+      margin-left: 3px;
+      font-size: 0.8rem;
+    }
+
+    @media screen and (max-width: 560px) {
+      .day-date { display: none; }
+      .day-tab { font-size: 0.62rem; padding: 0 5px; height: 20px; }
+      .btn-print-day { padding: 2px 5px; }
+    }
+
+    /* ÁREA DE NOTAS COM CENTRALIZAÇÃO VERTICAL DE PRECISÃO ENTRE AS LINHAS */
+    .day-content {
+      flex: 1;
+      padding: 0px 10px 30px 10px;
+      overflow-y: auto;
+      outline: none;
+      font-size: 11px;
+      line-height: 16px;
+      color: var(--text-color);
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 0;
+      cursor: text;
+      scrollbar-width: thin;
+      user-select: text;
+      
+      /* ALINHAMENTO DA LINHA DE PAUTA */
+      background-image: linear-gradient(to bottom, transparent 15px, var(--line-color) 15px, var(--line-color) 16px);
+      background-size: 100% 16px;
+      background-position: 0 0;
+      background-attachment: local;
+      background-color: transparent !important;
+    }
+
+    .day-content * {
+      margin: 0;
+      padding: 0;
+      line-height: 16px !important;
+      vertical-align: baseline;
+    }
+
+    .day-content ul, 
+    .day-content ol {
+      padding-left: 18px;
+      margin-left: 2px;
+      list-style-position: inside;
+    }
+
+    .day-content li {
+      line-height: 16px !important;
+    }
+
+    .inline-checkbox {
+      width: 12px;
+      height: 12px;
+      margin: 0 4px;
+      accent-color: #2563eb;
+      cursor: pointer;
+      vertical-align: middle;
+      position: relative;
+      top: -1px;
+    }
+
+    /* MODAL DE BUSCA DE DATA E EXPORTAÇÃO */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 20000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      width: 310px;
+      max-width: 92vw;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line-color);
+      padding-bottom: 6px;
+    }
+
+    .modal-select-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-select-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-modal {
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-modal-cancel { background: transparent; color: var(--text-color); }
+    .btn-modal-confirm { background: var(--header-bg); color: var(--header-text); }
+
+    /* ===== ABAS AGENDA / RDO NO CABEÇALHO DO DIA ===== */
+    .day-tab {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: var(--header-text);
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      height: 21px;
+      padding: 0 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .day-tab.active { background: var(--notebook-bg); color: var(--text-color); border-color: transparent; }
+    .day-tab.add { font-size: 0.82rem; padding: 0 6px; font-weight: 800; }
+
+    .day-box.rdo-mode .day-content { display: none !important; }
+
+    .rdo-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px 34px;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      font-size: 12px;
+    }
+
+    .day-box.rdo-mode .rdo-panel { display: block; }
+
+    .rdo-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .rdo-title { font-size: 0.92rem; font-weight: 800; }
+    .rdo-sub { font-size: 0.68rem; opacity: 0.65; font-weight: 600; }
+    .rdo-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    /* SELETOR DE RDOs DO MESMO DIA */
+    .rdo-tabs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 0 0 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--line-color);
+    }
+
+    .rdo-chip {
+      border: 1px solid var(--border-color);
+      background: transparent;
+      color: var(--text-color);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rdo-chip.active { background: var(--header-bg); color: #fff; border-color: transparent; }
+    .rdo-chip.add { font-size: 0.85rem; padding: 2px 9px; border-style: dashed; }
+    .rdo-chip:hover { filter: brightness(0.95); }
+
+    .rdo-btn {
+      background: var(--header-bg);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 6px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .rdo-btn.ghost { background: transparent; color: var(--text-color); border: 1px solid var(--border-color); }
+    .rdo-btn.danger { background: transparent; color: #e11d48; border: 1px solid #e11d48; }
+    .rdo-btn:hover { filter: brightness(0.93); }
+
+    .rdo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .rdo-field { display: flex; flex-direction: column; gap: 2px; }
+    .rdo-field.full { grid-column: 1 / -1; }
+
+    .rdo-field label {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      opacity: 0.7;
+    }
+
+    .rdo-field input,
+    .rdo-field select,
+    .rdo-field textarea {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .rdo-field textarea { resize: vertical; min-height: 48px; }
+    .rdo-field input:focus, .rdo-field select:focus, .rdo-field textarea:focus {
+      outline: 2px solid var(--header-bg);
+      outline-offset: -1px;
+    }
+
+    .rdo-sec {
+      grid-column: 1 / -1;
+      margin: 10px 0 2px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      opacity: 0.8;
+      border-bottom: 1px solid var(--line-color);
+      padding-bottom: 3px;
+    }
+
+    @media screen and (max-width: 720px) { .rdo-grid { grid-template-columns: 1fr; } }
+    @media print { .day-tab, .rdo-panel { display: none !important; } }
+
+    /* ===== FOLHA DE RELATÓRIO (RDO DIÁRIO / SEMANAL / MENSAL) ===== */
+    #report-sheet { display: none; }
+
+    @media print {
+      body.print-report .header-container,
+      body.print-report .app-workspace,
+      body.print-report .modal-overlay,
+      body.print-report .reminder-alert,
+      body.print-report #cupom-sheet,
+      body.print-report #notes-fullscreen-modal,
+      body.print-report #notes-print-sheet { display: none !important; }
+
+      body.print-report #report-sheet {
+        display: block !important;
+        color: #000 !important;
+        background: #fff !important;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 10.5pt;
+        line-height: 1.35;
+      }
+
+      body.print-report #report-sheet h1 { font-size: 14pt; text-align: center; margin: 0 0 1mm; text-transform: uppercase; }
+      body.print-report #report-sheet .rep-id { text-align: center; font-size: 9pt; margin-bottom: 3mm; }
+      body.print-report #report-sheet h2 { font-size: 10.5pt; margin: 4mm 0 1.5mm; border-bottom: 0.7pt solid #000; padding-bottom: 1mm; text-transform: uppercase; }
+
+      body.print-report table.rep-meta { width: 100%; border-collapse: collapse; font-size: 9pt; }
+      body.print-report table.rep-meta td { border: 0.5pt solid #444; padding: 1.3mm; vertical-align: top; }
+      body.print-report table.rep-meta td.k { width: 30%; font-weight: bold; background: #efefef; }
+
+      body.print-report .rep-block { white-space: pre-wrap; border: 0.5pt solid #444; padding: 1.5mm; font-size: 9pt; min-height: 6mm; }
+
+      body.print-report table.rep-table { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
+      body.print-report table.rep-table th,
+      body.print-report table.rep-table td { border: 0.5pt solid #444; padding: 1.2mm; vertical-align: top; text-align: left; }
+      body.print-report table.rep-table th { background: #efefef; }
+      body.print-report .rep-day { page-break-after: always; }
+      body.print-report .rep-day:last-child { page-break-after: auto; }
+      body.print-report .rep-sign { display: flex; gap: 10mm; margin-top: 14mm; }
+      body.print-report .rep-sign div { flex: 1; border-top: 0.7pt solid #000; padding-top: 1mm; font-size: 8pt; text-align: center; }
+      body.print-report .rep-foot { margin-top: 6mm; font-size: 7.5pt; color: #444; text-align: center; }
+    }
+
+    /* ===== LEMBRETES E RECORRÊNCIAS ===== */
+    .reminder-modal { width: min(460px, 94vw); max-height: 88vh; overflow-y: auto; }
+    .reminder-modal input, .reminder-modal textarea, .reminder-modal select {
+      width: 100%; padding: 8px; border: 1px solid var(--border-color);
+      background: var(--notebook-bg); color: var(--text-color); border-radius: 5px;
+      font-size: 14px; }
+    .reminder-modal textarea { resize: vertical; min-height: 60px; }
+    .reminder-error { color: #be123c; min-height: 1.3em; font-size: 13px; }
+    .reminder-list { max-height: 32vh; overflow-y: auto; border-top: 1px solid var(--line-color); }
+    .reminder-entry { padding: 8px 0; border-bottom: 1px solid var(--line-color); font-size: 13px; }
+    .reminder-entry button { margin: 5px 5px 0 0; cursor: pointer; }
+    .reminder-alert { position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 30000;
+      display: none; align-items: center; justify-content: center; padding: 12px; }
+    .reminder-alert.show { display: flex; }
+    .reminder-alert .modal-box { max-height: 90vh; overflow: auto; }
+    .reminder-alert .modal-title { white-space: pre-wrap; }
+    @media print { .reminder-alert { display: none !important; } }
+
+    .rec-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .rec-badge {
+      display: inline-block;
+      background: #6062b8;
+      color: #fff;
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    /* ===== CUPOM (IMPRESSORA TÉRMICA 58 / 80 mm) ===== */
+    #cupom-sheet { display: none; }
+
+    @media print {
+      body.print-cupom .header-container,
+      body.print-cupom .app-workspace,
+      body.print-cupom .modal-overlay,
+      body.print-cupom #report-sheet,
+      body.print-cupom #notes-fullscreen-modal,
+      body.print-cupom #notes-print-sheet { display: none !important; }
+
+      body.print-cupom #cupom-sheet {
+        display: block !important;
+        width: 100% !important;
+        color: #000 !important;
+        background: #fff !important;
+        font-family: 'Courier New', Courier, monospace !important;
+        font-size: 10pt;
+        line-height: 1.3;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      #cupom-sheet .cupom-title { text-align: center; font-size: 12pt; font-weight: bold; letter-spacing: 1px; }
+      #cupom-sheet .cupom-center { text-align: center; }
+      #cupom-sheet .cupom-sep { border-top: 1px dashed #000; margin: 3px 0; }
+      #cupom-sheet .cupom-line { white-space: pre-wrap; word-break: break-word; }
+      #cupom-sheet .cupom-dia { page-break-after: always; }
+      #cupom-sheet .cupom-dia:last-child { page-break-after: auto; }
+      #cupom-sheet .cupom-fim { margin-top: 4px; text-align: center; }
+    }
+
+    @media print {
+      body {
+        background: none !important;
+        color: #000 !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: 100% !important;
+        padding: 0 !important;
+      }
+
+      body:not(.print-notes) .header-container,
+      body:not(.print-notes) .sidebar-thumbnails,
+      body:not(.print-notes) .modal-overlay,
+      body:not(.print-notes) .btn-print-day {
+        display: none !important;
+      }
+
+      body:not(.print-notes) .app-workspace {
+        position: static !important;
+        top: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        left: auto !important;
+        margin: 0 !important;
+        height: auto !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+
+      body:not(.print-notes) .main-view {
+        width: 100% !important;
+      }
+
+      body:not(.print-notes) .day-box {
+        display: none !important;
+      }
+
+      body:not(.print-notes) .day-box.print-target,
+      body:not(.print-notes):not(.print-single-day):not(.print-report):not(.print-cupom) .day-box {
+        display: flex !important;
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 100vh !important;
+        border: 1px solid #333 !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+        overflow: visible !important;
+        margin-bottom: 10px;
+      }
+
+      body:not(.print-notes) .day-content {
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 90vh !important;
+        font-size: 11px !important;
+        line-height: 16px !important;
+        background-image: linear-gradient(to bottom, transparent 15px, #ddd 15px, #ddd 16px) !important;
+        background-size: 100% 16px !important;
+      }
+
+      body:not(.print-notes) .day-header {
+        background: #eee !important;
+        color: #000 !important;
+        border-bottom: 1px solid #ccc !important;
+      }
+    }
+
+    /* ===== BLOCO DE NOTAS INDEPENDENTE (TELA CHEIA) ===== */
+    #notes-fullscreen-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: var(--bg-app);
+      z-index: 25000;
+      flex-direction: column;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    #notes-fullscreen-modal.show {
+      display: flex;
+    }
+
+    .notes-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+      flex-shrink: 0;
+    }
+
+    .notes-topbar-left, .notes-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .notes-brand {
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      margin-right: 4px;
+    }
+
+    .notes-btn {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--header-text);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .notes-btn:hover { filter: brightness(1.1); }
+    .notes-btn.primary { background: #10b981; border-color: #059669; color: #fff; }
+    .notes-btn.danger { background: #e11d48; border-color: #be123c; color: #fff; }
+
+    .notes-sort-select {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+    }
+
+    /* GRADE DE MINIATURAS DAS NOTAS */
+    .notes-grid-view {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--notebook-bg);
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      grid-auto-rows: 205px;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .notes-empty-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      opacity: 0.65;
+      font-size: 0.92rem;
+    }
+
+    .note-mini-card {
+      border-radius: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      color: #1e293b; /* Texto escuro legível sobre fundos suaves */
+      position: relative;
+      overflow: hidden;
+    }
+
+    .note-mini-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+    }
+
+    .note-mini-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(0,0,0,0.12);
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+
+    .note-mini-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .note-mini-body {
+      flex: 1;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      opacity: 0.85;
+      overflow: hidden;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .note-mini-locked {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      opacity: 0.85;
+      user-select: none;
+    }
+
+    .note-mini-locked .lock-icon {
+      font-size: 2.3rem;
+      line-height: 1;
+    }
+
+    .note-mini-locked .lock-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .note-mini-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(0,0,0,0.15);
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .note-mini-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .note-mini-icon-btn {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(0,0,0,0.18);
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      color: #1e293b;
+      font-weight: 700;
+    }
+
+    .note-mini-icon-btn:hover {
+      background: #ffffff;
+    }
+
+    /* EDITOR EM FORMATO DE FOLHA DE CADERNO */
+    .note-editor-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      background: var(--notebook-bg);
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .note-editor-view.show {
+      display: flex;
+    }
+
+    .note-editor-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.04);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .note-color-palette {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .note-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(0,0,0,0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .note-swatch:hover { transform: scale(1.12); }
+    .note-swatch.selected {
+      border: 2.5px solid #1e293b;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563eb;
+    }
+
+    .note-lock-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      user-select: none;
+    }
+
+    .note-sheet-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: #1e293b; /* Sempre escuro para contraste perfeito nas folhas suaves */
+      transition: background-color 0.2s ease;
+    }
+
+    .note-title-input {
+      width: 100%;
+      border: none;
+      border-bottom: 2px solid rgba(220, 38, 38, 0.35);
+      background: transparent;
+      padding: 10px 16px 8px 46px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #1e293b;
+      outline: none;
+    }
+
+    .note-title-input::placeholder {
+      color: rgba(30, 41, 59, 0.45);
+    }
+
+    /* FOLHA DE CADERNO PAUTADA COM MARGEM VERTICAL VERMELHA */
+    .note-notebook-paper {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 0 16px 32px 46px;
+      font-size: 14px;
+      line-height: 24px;
+      color: #1e293b;
+      background-color: transparent;
+      background-image:
+        linear-gradient(90deg, transparent 36px, rgba(220, 38, 38, 0.35) 36px, rgba(220, 38, 38, 0.35) 38px, transparent 38px),
+        linear-gradient(to bottom, transparent 23px, rgba(59, 130, 246, 0.28) 23px, rgba(59, 130, 246, 0.28) 24px);
+      background-size: 100% 24px;
+      background-attachment: local;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    /* LISTA DE SELEÇÃO DE IMPRESSÃO DE NOTAS */
+    .notes-print-checklist {
+      max-height: 42vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid var(--line-color);
+      border-bottom: 1px solid var(--line-color);
+      padding: 8px 0;
+    }
+
+    .notes-print-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      padding: 4px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .notes-print-item:hover {
+      background: rgba(0,0,0,0.05);
+    }
+
+    .notes-print-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+
+    #notes-print-sheet { display: none; }
+
+    @media print {
+      body.print-notes .header-container,
+      body.print-notes .app-workspace,
+      body.print-notes .modal-overlay,
+      body.print-notes #notes-fullscreen-modal,
+      body.print-notes #cupom-sheet,
+      body.print-notes #report-sheet,
+      body.print-notes .reminder-alert {
+        display: none !important;
+      }
+
+      body.print-notes #notes-print-sheet {
+        display: block !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      body.print-notes .printed-note-page {
+        border: 1px solid #333;
+        border-radius: 6px;
+        padding: 14px 18px;
+        margin-bottom: 14px;
+        page-break-after: always;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body.print-notes .printed-note-page:last-child {
+        page-break-after: auto;
+      }
+
+      body.print-notes .printed-note-header {
+        border-bottom: 1.5px solid #222;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+
+      body.print-notes .printed-note-title {
+        font-size: 14pt;
+        font-weight: bold;
+      }
+
+      body.print-notes .printed-note-meta {
+        font-size: 8.5pt;
+        color: #333;
+      }
+
+      body.print-notes .printed-note-body {
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 10.5pt;
+        line-height: 22px;
+        background-image: linear-gradient(to bottom, transparent 21px, #cbd5e1 21px, #cbd5e1 22px);
+        background-size: 100% 22px;
+        min-height: 180px;
+      }
+    }
+
+    /* ===== SUPABASE AUTH & CONFIG ===== */
+    .sync-badge {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.2);
+      color: var(--header-text);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sync-badge.online { background: #10b981; color: #fff; }
+    .sync-badge.syncing { background: #f59e0b; color: #fff; }
+    .sync-badge.offline { background: #64748b; color: #fff; }
+
+    .user-email-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      opacity: 0.95;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    @media screen and (max-width: 680px) {
+      .user-email-pill { max-width: 85px; font-size: 0.65rem; }
+      .app-title { display: none; }
+    }
+
+    .sb-modal { width: min(390px, 94vw); max-height: 90vh; overflow-y: auto; }
+    .sb-modal input[type="text"],
+    .sb-modal input[type="email"],
+    .sb-modal input[type="password"] {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      font-size: 0.82rem;
+    }
+    .pass-wrap { display: flex; gap: 4px; align-items: center; }
+    .pass-wrap input { flex: 1; }
+    .btn-eye {
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      background: var(--notebook-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .expandable-panel {
+      border: 1px dashed var(--border-color);
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.03);
+    }
+    .expandable-toggle {
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .expandable-content {
+      display: none;
+      margin-top: 8px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .expandable-content.show { display: flex; }
+    .sb-status { font-size: 0.76rem; min-height: 1.2em; font-weight: 600; }
+    .sb-status.ok { color: #10b981; }
+    .sb-status.err { color: #e11d48; }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DE TÍTULO E BOTÕES DE OPERAÇÃO - FIXADA E SEPARADA DAS NOTAS -->
+  <div class="header-container" id="main-header">
+    <!-- BARRA SUPERIOR PRINCIPAL -->
+    <div class="top-bar">
+      <div class="top-left">
+        <button class="btn-icon" id="prev-week" title="Semana Anterior">&lt;</button>
+        <button class="btn-icon" id="next-week" title="Próxima Semana">&gt;</button>
+        <button class="btn-icon" id="btn-search-date" title="Buscar Data">🔍</button>
+        <button class="btn-icon" id="btn-notepad" title="Bloco de Notas Independente">📝 Notas</button>
+        <button class="btn-icon" id="btn-recurring" title="Agendamento Recorrente / Parcelado">🔁 Recorrente</button>
+        <button class="btn-icon" id="btn-cupom" title="Imprimir em formato de cupom (impressora térmica)">🧾</button>
+        <button class="btn-icon" id="btn-theme" title="Modo Noturno">🌙</button>
+        <button class="btn-icon" id="btn-reminders" title="Criar e consultar lembretes">⏰</button>
+        <button class="btn-icon" id="btn-config-supabase" title="Acesso Colaborador & Servidor Supabase">🛡️ Config</button>
+      </div>
+
+      <div class="top-right">
+        <span class="user-email-pill" id="header-user-email" title="Colaborador autenticado"></span>
+        <span class="sync-badge offline" id="header-sync-status" title="Status de sincronização na nuvem">● Local</span>
+        <div class="app-title">AGENDA GSM</div>
+        
+        <div class="menu-container">
+          <button class="btn-icon" id="btn-menu-options" title="Opções">⋮</button>
+          <div class="dropdown-menu" id="dropdown-options">
+            <div class="dropdown-item" id="menu-export-pdf">
+              <span>📄 Exportar PDF</span>
+            </div>
+            <div class="dropdown-item" id="menu-backup-manual">
+              <span>📥 Backup Manual</span>
+            </div>
+            <div class="dropdown-item" id="menu-backup-auto">
+              <span>🔄 Backup Automático</span>
+              <span class="badge-auto off" id="status-auto-backup">OFF</span>
+            </div>
+            <div class="dropdown-item" id="menu-restore-snapshot">
+              <span>🕘 Restaurar versão anterior</span>
+            </div>
+            <div class="dropdown-item" id="menu-backup-import">
+              <span>📤 Importar Backup</span>
+            </div>
+          </div>
+        </div>
+
+        <input type="file" id="file-import" accept=".json" style="display: none;">
+      </div>
+    </div>
+
+    <!-- BARRA DE OPERAÇÃO E FERRAMENTAS -->
+    <div class="toolbar-inline" id="toolbar">
+      <button class="tool-btn" id="tool-undo" title="Desfazer">↩</button>
+      <button class="tool-btn" id="tool-redo" title="Refazer">↪</button>
+      
+      <div class="toolbar-separator"></div>
+
+      <button class="tool-btn" id="tool-bold" title="Negrito"><b>B</b></button>
+      <button class="tool-btn" id="tool-italic" title="Itálico"><i>I</i></button>
+      <button class="tool-btn" id="tool-checkbox" title="Checklist">☑</button>
+      <button class="tool-btn" id="tool-reset" title="Limpar formatação">🧹</button>
+
+      <div class="toolbar-separator"></div>
+
+      <select id="tool-size" title="Tamanho">
+        <option value="10px">10px</option>
+        <option value="11px" selected>11px</option>
+        <option value="12px">12px</option>
+        <option value="14px">14px</option>
+      </select>
+
+      <select id="tool-font" title="Fonte">
+        <option value="Segoe UI">Segoe UI</option>
+        <option value="Arial">Arial</option>
+        <option value="Courier New">Courier New</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Verdana">Verdana</option>
+      </select>
+
+      <div class="toolbar-separator"></div>
+
+      <select id="tool-color" title="Cor do Texto">
+        <option value="inherit">Cor</option>
+        <option value="#333333" style="color: #333333; font-weight: bold;">Preto</option>
+        <option value="#ffffff" style="color: #ffffff; font-weight: bold;">Branco</option>
+        <option value="#d97706" style="color: #d97706; font-weight: bold;">Amarelo</option>
+        <option value="#dc2626" style="color: #dc2626; font-weight: bold;">Vermelho</option>
+        <option value="#059669" style="color: #059669; font-weight: bold;">Verde</option>
+        <option value="#2563eb" style="color: #2563eb; font-weight: bold;">Azul</option>
+        <option value="#7c3aed" style="color: #7c3aed; font-weight: bold;">Roxo</option>
+        <option value="#ea580c" style="color: #ea580c; font-weight: bold;">Laranja</option>
+      </select>
+
+      <!-- DROPDOWN PERSONALIZADO DE GRIFAR COM PALAVRAS DE CATEGORIA -->
+      <div class="custom-select-container">
+        <div class="custom-select-trigger" id="highlight-trigger">
+          <span>Grifar</span> ▾
+        </div>
+        <div class="custom-select-dropdown" id="highlight-dropdown">
+          <div class="color-option" data-color="transparent">
+            <div class="color-box" style="background-color: transparent; border: 1px dashed #999;"></div>
+            <span>Remover</span>
+          </div>
+          <div class="color-option" data-color="#000000">
+            <div class="color-box" style="background-color: #000000;"></div>
+            <span>Urgente</span>
+          </div>
+          <div class="color-option" data-color="#ff0033">
+            <div class="color-box" style="background-color: #ff0033;"></div>
+            <span>Importante</span>
+          </div>
+          <div class="color-option" data-color="#00d4ff">
+            <div class="color-box" style="background-color: #00d4ff;"></div>
+            <span>Execução</span>
+          </div>
+          <div class="color-option" data-color="#00ff66">
+            <div class="color-box" style="background-color: #00ff66;"></div>
+            <span>Pessoal</span>
+          </div>
+          <div class="color-option" data-color="#ff6600">
+            <div class="color-box" style="background-color: #ff6600;"></div>
+            <span>Orçamento</span>
+          </div>
+          <div class="color-option" data-color="#ffe600">
+            <div class="color-box" style="background-color: #ffe600;"></div>
+            <span>Contas</span>
+          </div>
+          <div class="color-option" data-color="#a855f7">
+            <div class="color-box" style="background-color: #a855f7;"></div>
+            <span>Informações</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-separator"></div>
+
+      <button class="tool-btn" id="tool-number" title="Lista Numerada">1.</button>
+      <button class="tool-btn" id="tool-bullet" title="Lista de Marcadores">•</button>
+    </div>
+  </div>
+
+  <!-- ÁREA DE TRABALHO PRINCIPAL (LAYOUT 15% / 85%) -->
+  <div class="app-workspace">
+    <!-- CONTAINER LATERAL FIXO COM TODOS OS DIAS EM MINIATURA (15%) -->
+    <div class="sidebar-thumbnails" id="sidebar-thumbnails">
+      <div class="thumb-card active" data-day="0" onclick="switchDay(0)">
+        <div class="thumb-header">
+          <span class="thumb-title">Segunda</span>
+          <span class="thumb-date">--/--</span>
+        </div>
+        <div class="thumb-preview" id="thumb-preview-0"><i>Vazio...</i></div>
+      </div>
+
+      <div class="thumb-card" data-day="1" onclick="switchDay(1)">
+        <div class="thumb-header">
+          <span class="thumb-title">Terça</span>
+          <span class="thumb-date">--/--</span>
+        </div>
+        <div class="thumb-preview" id="thumb-preview-1"><i>Vazio...</i></div>
+      </div>
+
+      <div class="thumb-card" data-day="2" onclick="switchDay(2)">
+        <div class="thumb-header">
+          <span class="thumb-title">Quarta</span>
+          <span class="thumb-date">--/--</span>
+        </div>
+        <div class="thumb-preview" id="thumb-preview-2"><i>Vazio...</i></div>
+      </div>
+
+      <div class="thumb-card" data-day="3" onclick="switchDay(3)">
+        <div class="thumb-header">
+          <span class="thumb-title">Quinta</span>
+          <span class="thumb-date">--/--</span>
+        </div>
+        <div class="thumb-preview" id="thumb-preview-3"><i>Vazio...</i></div>
+      </div>
+
+      <div class="thumb-card" data-day="4" onclick="switchDay(4)">
+        <div class="thumb-header">
+          <span class="thumb-title">Sexta</span>
+          <span class="thumb-date">--/--</span>
+        </div>
+        <div class="thumb-preview" id="thumb-preview-4"><i>Vazio...</i></div>
+      </div>
+
+      <div class="thumb-card" data-day="5" onclick="switchDay(5)">
+        <div class="thumb-header">
+          <span class="thumb-title">Sábado</span>
+          <span class="thumb-date">--/--</span>
+        </div>
+        <div class="thumb-preview" id="thumb-preview-5"><i>Vazio...</i></div>
+      </div>
+
+      <div class="thumb-card" data-day="6" onclick="switchDay(6)">
+        <div class="thumb-header">
+          <span class="thumb-title">Domingo</span>
+          <span class="thumb-date">--/--</span>
+        </div>
+        <div class="thumb-preview" id="thumb-preview-6"><i>Vazio...</i></div>
+      </div>
+    </div>
+
+    <!-- PAINEL PRINCIPAL COM O DIA SELECIONADO ABERTO EM DESTAQUE (85%) -->
+    <div class="main-view">
+      <div class="day-box active-view" id="day-0" data-day="0" data-base-name="Segunda">
+        <div class="day-header">
+          <span class="day-title">Segunda</span>
+          <div class="header-actions">
+            <span class="day-date">-- de ---.</span>
+            <button class="btn-print-day" onclick="printSpecificDay(0, event)" title="Exportar este dia em PDF">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="day-content" contenteditable="true" spellcheck="false" data-day="0"></div>
+      </div>
+
+      <div class="day-box" id="day-1" data-day="1" data-base-name="Terça">
+        <div class="day-header">
+          <span class="day-title">Terça</span>
+          <div class="header-actions">
+            <span class="day-date">-- de ---.</span>
+            <button class="btn-print-day" onclick="printSpecificDay(1, event)" title="Exportar este dia em PDF">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="day-content" contenteditable="true" spellcheck="false" data-day="1"></div>
+      </div>
+
+      <div class="day-box" id="day-2" data-day="2" data-base-name="Quarta">
+        <div class="day-header">
+          <span class="day-title">Quarta</span>
+          <div class="header-actions">
+            <span class="day-date">-- de ---.</span>
+            <button class="btn-print-day" onclick="printSpecificDay(2, event)" title="Exportar este dia em PDF">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="day-content" contenteditable="true" spellcheck="false" data-day="2"></div>
+      </div>
+
+      <div class="day-box" id="day-3" data-day="3" data-base-name="Quinta">
+        <div class="day-header">
+          <span class="day-title">Quinta</span>
+          <div class="header-actions">
+            <span class="day-date">-- de ---.</span>
+            <button class="btn-print-day" onclick="printSpecificDay(3, event)" title="Exportar este dia em PDF">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="day-content" contenteditable="true" spellcheck="false" data-day="3"></div>
+      </div>
+
+      <div class="day-box" id="day-4" data-day="4" data-base-name="Sexta">
+        <div class="day-header">
+          <span class="day-title">Sexta</span>
+          <div class="header-actions">
+            <span class="day-date">-- de ---.</span>
+            <button class="btn-print-day" onclick="printSpecificDay(4, event)" title="Exportar este dia em PDF">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="day-content" contenteditable="true" spellcheck="false" data-day="4"></div>
+      </div>
+
+      <div class="day-box" id="day-5" data-day="5" data-base-name="Sábado">
+        <div class="day-header">
+          <span class="day-title">Sábado</span>
+          <div class="header-actions">
+            <span class="day-date">-- de ---.</span>
+            <button class="btn-print-day" onclick="printSpecificDay(5, event)" title="Exportar este dia em PDF">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="day-content" contenteditable="true" spellcheck="false" data-day="5"></div>
+      </div>
+
+      <div class="day-box" id="day-6" data-day="6" data-base-name="Domingo">
+        <div class="day-header">
+          <span class="day-title">Domingo</span>
+          <div class="header-actions">
+            <span class="day-date">-- de ---.</span>
+            <button class="btn-print-day" onclick="printSpecificDay(6, event)" title="Exportar este dia em PDF">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="day-content" contenteditable="true" spellcheck="false" data-day="6"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PARA PESQUISA DE DATA -->
+  <div class="modal-overlay" id="search-modal">
+    <div class="modal-box">
+      <div class="modal-title">🔍 Pesquisar e Ir para Data</div>
+      <div class="modal-select-group">
+        <label for="input-search-date">Selecione a data desejada:</label>
+        <input type="date" id="input-search-date" style="width: 100%; padding: 6px; font-size: 0.85rem;">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" id="btn-cancel-search">Cancelar</button>
+        <button class="btn-modal btn-modal-confirm" id="btn-confirm-search">Ir para Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PARA SELEÇÃO DE DIA NA IMPRESSÃO DE PDF -->
+  <div class="modal-overlay" id="pdf-modal">
+    <div class="modal-box">
+      <div class="modal-title">📄 Exportar PDF / Imprimir</div>
+      <div class="modal-select-group">
+        <label for="pdf-day-select">Escolha o dia a ser exportado:</label>
+        <select id="pdf-day-select">
+          <option value="0">Segunda-feira</option>
+          <option value="1">Terça-feira</option>
+          <option value="2">Quarta-feira</option>
+          <option value="3">Quinta-feira</option>
+          <option value="4">Sexta-feira</option>
+          <option value="5">Sábado</option>
+          <option value="6">Domingo</option>
+          <option value="all">-- Imprimir Semana Inteira --</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" id="btn-cancel-pdf">Cancelar</button>
+        <button class="btn-modal btn-modal-confirm" id="btn-confirm-pdf">Gerar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE IMPRESSÃO EM FORMATO DE CUPOM -->
+  <div class="modal-overlay" id="cupom-modal">
+    <div class="modal-box">
+      <div class="modal-title">🧾 Imprimir Cupom</div>
+      <div class="modal-select-group">
+        <label for="cupom-day-select">O que imprimir:</label>
+        <select id="cupom-day-select">
+          <option value="0">Segunda-feira</option><option value="1">Terça-feira</option>
+          <option value="2">Quarta-feira</option><option value="3">Quinta-feira</option>
+          <option value="4">Sexta-feira</option><option value="5">Sábado</option>
+          <option value="6">Domingo</option><option value="all">-- Semana inteira --</option>
+        </select>
+      </div>
+      <div class="modal-select-group">
+        <label for="cupom-width">Largura do papel:</label>
+        <select id="cupom-width">
+          <option value="58" selected>58 mm (térmica pequena)</option>
+          <option value="80">80 mm (térmica padrão)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" id="btn-cancel-cupom">Cancelar</button>
+        <button class="btn-modal btn-modal-confirm" id="btn-confirm-cupom">Gerar Cupom</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE AGENDAMENTO RECORRENTE / PARCELADO NA AGENDA -->
+  <div class="modal-overlay" id="recurring-modal" role="dialog" aria-modal="true">
+    <div class="modal-box reminder-modal">
+      <div class="modal-title">🔁 Agendamento Recorrente / Parcelado</div>
+      <div class="modal-select-group">
+        <label for="rec-desc">Descrição (Ex.: Parcela Fornecedor, Aluguel, Revisão)</label>
+        <input type="text" id="rec-desc" maxlength="140" placeholder="Ex.: Pagamento Equipamento">
+      </div>
+      <div class="rec-row-2">
+        <div class="modal-select-group">
+          <label for="rec-freq">Frequência</label>
+          <select id="rec-freq">
+            <option value="mensal">Mensal (mesmo dia do mês)</option>
+            <option value="diario">Diário (todos os dias)</option>
+            <option value="dias_uteis">Dias úteis (Seg a Sex)</option>
+            <option value="semanal">Semanal (a cada 7 dias)</option>
+            <option value="quinzenal">Quinzenal (a cada 15 dias)</option>
+            <option value="bimestral">Bimestral (a cada 2 meses)</option>
+            <option value="trimestral">Trimestral (a cada 3 meses)</option>
+            <option value="semestral">Semestral (a cada 6 meses)</option>
+            <option value="anual">Anual (mesmo dia/mês)</option>
+          </select>
+        </div>
+        <div class="modal-select-group">
+          <label for="rec-count">Qtd. Repetições / Parcelas</label>
+          <input type="number" id="rec-count" min="1" max="120" value="10">
+        </div>
+      </div>
+      <div class="rec-row-2">
+        <div class="modal-select-group">
+          <label for="rec-start">Data da 1ª Ocorrência</label>
+          <input type="date" id="rec-start">
+        </div>
+        <div class="modal-select-group">
+          <label for="rec-value">Valor / Obs (opcional)</label>
+          <input type="text" id="rec-value" placeholder="Ex.: R$ 450,00">
+        </div>
+      </div>
+      <div class="modal-select-group">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="rec-add-checkbox" checked style="width:auto;">
+          <span>Inserir caixa de marcação (Checklist ☑) junto ao texto</span>
+        </label>
+      </div>
+      <div class="modal-select-group">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="rec-show-parcela" checked style="width:auto;">
+          <span>Numerar ocorrências (Ex.: 01/10, 02/10...)</span>
+        </label>
+      </div>
+      <div class="reminder-error" id="rec-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal btn-modal-cancel" id="rec-close">Fechar</button>
+        <button type="button" class="btn-modal btn-modal-confirm" id="rec-apply">Lançar na Agenda</button>
+      </div>
+      <div class="modal-title" style="margin-top:4px;">Séries lançadas recentemente</div>
+      <div class="reminder-list" id="rec-history-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL TELA CHEIA: BLOCO DE NOTAS INDEPENDENTE -->
+  <div id="notes-fullscreen-modal" role="dialog" aria-modal="true">
+    <div class="notes-topbar">
+      <div class="notes-topbar-left">
+        <span class="notes-brand">📝 BLOCO DE NOTAS</span>
+        <button type="button" class="notes-btn primary" id="btn-new-note">＋ Nova Nota</button>
+        <button type="button" class="notes-btn" id="btn-notes-print-menu">🖨️ Imprimir Notas</button>
+        <select id="notes-sort-select" class="notes-sort-select" title="Classificar e organizar miniaturas">
+          <option value="created_desc">📅 Mais recentes primeiro</option>
+          <option value="created_asc">📅 Mais antigas primeiro</option>
+          <option value="alpha_asc">🔤 Ordem Alfabética (A → Z)</option>
+          <option value="alpha_desc">🔤 Ordem Alfabética (Z → A)</option>
+          <option value="color">🎨 Agrupar por Cor</option>
+        </select>
+      </div>
+      <div class="notes-topbar-right">
+        <button type="button" class="notes-btn" id="btn-notes-back-grid" style="display:none;">⬅ Voltar às Miniaturas</button>
+        <button type="button" class="notes-btn danger" id="btn-close-notepad">✕ Fechar Bloco</button>
+      </div>
+    </div>
+
+    <!-- TELA PRINCIPAL DO BLOCO DE NOTAS (MINIATURAS) -->
+    <div class="notes-grid-view" id="notes-grid-view"></div>
+
+    <!-- EDITOR EM FORMATO DE FOLHA DE CADERNO -->
+    <div class="note-editor-view" id="note-editor-view">
+      <div class="note-editor-controls">
+        <div class="note-color-palette" id="note-color-palette" title="Escolha a cor suave da nota"></div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <label class="note-lock-toggle" title="Exigir senha para abrir esta nota">
+            <input type="checkbox" id="note-lock-checkbox">
+            <span>🔒 Proteger com senha</span>
+          </label>
+          <button type="button" class="notes-btn" id="btn-print-current-note">🖨️ Imprimir Nota</button>
+          <button type="button" class="notes-btn danger" id="btn-delete-current-note">🗑️ Excluir</button>
+          <button type="button" class="notes-btn primary" id="btn-save-current-note">💾 Salvar Nota</button>
+        </div>
+      </div>
+      <div class="note-sheet-container" id="note-sheet-container">
+        <input type="text" class="note-title-input" id="note-title-input" maxlength="100" placeholder="Título da nota...">
+        <textarea class="note-notebook-paper" id="note-body-input" placeholder="Escreva suas anotações na folha de caderno..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE SENHA PARA ABRIR NOTA PROTEGIDA -->
+  <div class="modal-overlay" id="note-password-modal" style="z-index: 26000;">
+    <div class="modal-box">
+      <div class="modal-title">🔒 Nota Protegida por Senha</div>
+      <div class="modal-select-group">
+        <label for="note-pass-input">Digite a senha para abrir esta nota:</label>
+        <input type="password" id="note-pass-input" placeholder="Senha..." style="padding:7px;border:1px solid var(--border-color);border-radius:5px;background:var(--notebook-bg);color:var(--text-color);">
+      </div>
+      <div class="reminder-error" id="note-pass-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal btn-modal-cancel" id="btn-note-pass-cancel">Cancelar</button>
+        <button type="button" class="btn-modal btn-modal-confirm" id="btn-note-pass-confirm">Desbloquear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE SELEÇÃO DE NOTAS PARA IMPRESSÃO -->
+  <div class="modal-overlay" id="notes-print-modal" style="z-index: 26000;">
+    <div class="modal-box" style="width: 360px;">
+      <div class="modal-title">🖨️ Selecionar Notas para Imprimir</div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn-modal btn-modal-cancel" id="btn-notes-select-all" style="flex:1;">Marcar Todas</button>
+        <button type="button" class="btn-modal btn-modal-cancel" id="btn-notes-unselect-all" style="flex:1;">Desmarcar</button>
+      </div>
+      <div class="notes-print-checklist" id="notes-print-checklist"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal btn-modal-cancel" id="btn-notes-print-cancel">Cancelar</button>
+        <button type="button" class="btn-modal btn-modal-confirm" id="btn-notes-print-confirm">Imprimir Selecionadas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DADOS FIXOS DA OBRA (usados nos relatórios RDO) -->
+  <div class="modal-overlay" id="rdo-config-modal" role="dialog" aria-modal="true">
+    <div class="modal-box reminder-modal">
+      <div class="modal-title">🏗️ Dados da obra</div>
+      <div class="modal-select-group"><label for="rc-obra">Obra / empreendimento padrão</label><input id="rc-obra" maxlength="120"></div>
+      <div class="modal-select-group"><label for="rc-endereco">Endereço</label><input id="rc-endereco" maxlength="160"></div>
+      <div class="modal-select-group"><label for="rc-contrato">Contrato nº</label><input id="rc-contrato" maxlength="60"></div>
+      <div class="modal-select-group"><label for="rc-art">ART / RRT nº</label><input id="rc-art" maxlength="60"></div>
+      <div class="modal-select-group"><label for="rc-contratante">Contratante</label><input id="rc-contratante" maxlength="120"></div>
+      <div class="modal-select-group"><label for="rc-contratada">Contratada</label><input id="rc-contratada" maxlength="120"></div>
+      <div class="modal-select-group"><label for="rc-rt">Responsável técnico</label><input id="rc-rt" maxlength="120"></div>
+      <div class="modal-select-group"><label for="rc-inicio">Início da obra</label><input type="date" id="rc-inicio"></div>
+      <div class="modal-select-group"><label for="rc-previsao">Previsão de término</label><input type="date" id="rc-previsao"></div>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" id="rdo-config-close">Fechar</button>
+        <button class="btn-modal btn-modal-confirm" id="rdo-config-save">Salvar dados</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEMBRETES -->
+  <div class="modal-overlay" id="reminder-modal" role="dialog" aria-modal="true" aria-labelledby="reminder-modal-title">
+    <div class="modal-box reminder-modal">
+      <div class="modal-title" id="reminder-modal-title">⏰ Lembretes</div>
+      <div class="modal-select-group"><label for="reminder-title">Título *</label><input id="reminder-title" maxlength="150" placeholder="Ex.: Ligar para o cliente"></div>
+      <div class="modal-select-group"><label for="reminder-description">Detalhes (opcional)</label><textarea id="reminder-description" maxlength="2000"></textarea></div>
+      <div class="modal-select-group"><label for="reminder-datetime">Data e hora *</label><input type="datetime-local" id="reminder-datetime"></div>
+      <div class="modal-select-group"><label for="reminder-alert-kind">Tipo de aviso</label>
+        <select id="reminder-alert-kind"><option value="popup">Popup na agenda</option><option value="notification">Notificação do navegador + popup</option><option value="alarm">Alarme (som) + popup</option></select>
+      </div>
+      <div class="reminder-error" id="reminder-error" role="alert"></div>
+      <div class="modal-actions"><button class="btn-modal btn-modal-cancel" id="reminder-close">Fechar</button><button class="btn-modal btn-modal-confirm" id="reminder-save">Salvar lembrete</button></div>
+      <div class="modal-title">Lembretes salvos</div>
+      <div class="reminder-list" id="reminder-list"></div>
+    </div>
+  </div>
+  <div class="reminder-alert" id="reminder-alert" role="alertdialog" aria-modal="true">
+    <div class="modal-box"><div class="modal-title" id="reminder-alert-title"></div>
+      <div id="reminder-alert-description" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <div class="modal-actions"><button class="btn-modal btn-modal-confirm" id="reminder-dismiss">Entendi</button></div>
+    </div>
+  </div>
+
+  <!-- ACESSO COLABORADOR & SERVIDOR SUPABASE -->
+  <div class="modal-overlay" id="supabase-modal" role="dialog" aria-modal="true">
+    <div class="modal-box sb-modal">
+      <div class="modal-title">🛡️ Acesso Colaborador &amp; Supabase</div>
+      <div class="modal-select-group">
+        <label for="sb-email">E-mail do colaborador</label>
+        <input type="email" id="sb-email" placeholder="colaborador@empresa.com" autocomplete="username">
+      </div>
+      <div class="modal-select-group">
+        <label for="sb-pass">Senha</label>
+        <div class="pass-wrap">
+          <input type="password" id="sb-pass" placeholder="••••••••" autocomplete="current-password">
+          <button type="button" class="btn-eye" id="sb-toggle-pass" title="Mostrar ou ocultar senha">👁️</button>
+        </div>
+      </div>
+
+      <div class="expandable-panel">
+        <div class="expandable-toggle" id="sb-expand-toggle">
+          <span>⚙️ Servidor Supabase</span>
+          <span id="sb-expand-arrow">▼</span>
+        </div>
+        <div class="expandable-content" id="sb-expand-content">
+          <div class="modal-select-group">
+            <label for="sb-url">Project URL</label>
+            <input type="text" id="sb-url" placeholder="https://seu-projeto.supabase.co">
+          </div>
+          <div class="modal-select-group">
+            <label for="sb-key">Anon Key</label>
+            <input type="password" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIs...">
+          </div>
+          <div class="modal-select-group">
+            <label for="sb-table">Nome da Tabela</label>
+            <input type="text" id="sb-table" value="agenda_registros" placeholder="agenda_registros">
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-status" id="sb-status"></div>
+
+      <div class="modal-actions" style="justify-content: space-between; flex-wrap: wrap;">
+        <button type="button" class="btn-modal btn-modal-cancel" id="sb-logout" style="color:#e11d48;border-color:#e11d48;display:none;">Sair</button>
+        <div style="display:flex;gap:6px;margin-left:auto;">
+          <button type="button" class="btn-modal btn-modal-cancel" id="sb-close">Fechar</button>
+          <button type="button" class="btn-modal btn-modal-confirm" id="sb-signup" style="background:#475569;">Cadastrar</button>
+          <button type="button" class="btn-modal btn-modal-confirm" id="sb-login">Entrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="cupom-sheet"></div>
+  <div id="report-sheet"></div>
+  <div id="notes-print-sheet"></div>
+
+  <script>
+    let currentDate = new Date();
+    let lastActiveContent = null;
+    let currentActiveDay = 0;
+    let autoBackupInterval = null;
+    const sbConfigKey = 'agenda_gsm_supabase_cfg_v1';
+    let sbSession = JSON.parse(localStorage.getItem(sbConfigKey) || '{"url":"","key":"","table":"agenda_registros","user_id":null,"user_email":"","access_token":null,"refresh_token":null,"expires_at":0}');
+
+    function getAgendaStorageKey() {
+      return sbSession.user_id ? 'agenda_data_' + sbSession.user_id : 'agenda_data';
+    }
+    function getRdoStorageKey() {
+      return sbSession.user_id ? 'agenda_gsm_rdo_v1_' + sbSession.user_id : 'agenda_gsm_rdo_v1';
+    }
+    function getReminderStorageKey() {
+      return sbSession.user_id ? 'agenda_gsm_reminders_v1_' + sbSession.user_id : 'agenda_gsm_reminders_v1';
+    }
+    function getNotesStorageKey() {
+      return sbSession.user_id ? 'agenda_gsm_notes_v1_' + sbSession.user_id : 'agenda_gsm_notes_v1';
+    }
+    function getRecHistoryStorageKey() {
+      return sbSession.user_id ? 'agenda_gsm_rec_hist_v1_' + sbSession.user_id : 'agenda_gsm_rec_hist_v1';
+    }
+
+    let agendaData = JSON.parse(localStorage.getItem(getAgendaStorageKey()) || '{}');
+    let autoBackupEnabled = JSON.parse(localStorage.getItem('auto_backup_enabled') || 'false');
+    let isDarkMode = JSON.parse(localStorage.getItem('dark_mode_enabled') || 'false');
+
+    // Rastreamento preciso do cursor (colapsado ou selecionado) por dia
+    let savedRange = null;
+    const savedRangesByDay = {};
+    let recordStateDebounce = null;
+
+    const undoStack = [];
+    const redoStack = [];
+    let isHistoryAction = false;
+
+    const dropdownMenu = document.getElementById('dropdown-options');
+    const statusAutoBadge = document.getElementById('status-auto-backup');
+    const btnTheme = document.getElementById('btn-theme');
+    const pdfModal = document.getElementById('pdf-modal');
+    const searchModal = document.getElementById('search-modal');
+
+    const monthShortNames = [
+      "jan.", "fev.", "mar.", "abr.", "mai.", "jun.",
+      "jul.", "ago.", "set.", "out.", "nov.", "dez."
+    ];
+
+    function updateHeaderHeightVariable() {
+      const header = document.getElementById('main-header');
+      if (!header) return;
+      const rect = header.getBoundingClientRect();
+      const altura = Math.ceil(rect.bottom + 2);
+      document.documentElement.style.setProperty('--header-height', altura + 'px');
+    }
+
+    window.addEventListener('resize', updateHeaderHeightVariable);
+    window.addEventListener('orientationchange', () => setTimeout(updateHeaderHeightVariable, 250));
+    window.addEventListener('DOMContentLoaded', updateHeaderHeightVariable);
+    if (window.ResizeObserver) {
+      new ResizeObserver(updateHeaderHeightVariable).observe(document.getElementById('main-header'));
+    }
+
+    function formatDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function getMonday(d) {
+      const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = date.getDay();
+      const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+      date.setDate(diff);
+      return date;
+    }
+
+    function rgbToHex(rgbStr) {
+      if (!rgbStr || rgbStr === 'transparent' || rgbStr === 'rgba(0, 0, 0, 0)') {
+        return 'transparent';
+      }
+      const vals = rgbStr.match(/\d+/g);
+      if (!vals || vals.length < 3) return 'transparent';
+      if (vals.length >= 4 && parseFloat(vals[3]) === 0) return 'transparent';
+
+      const r = parseInt(vals[0]).toString(16).padStart(2, '0');
+      const g = parseInt(vals[1]).toString(16).padStart(2, '0');
+      const b = parseInt(vals[2]).toString(16).padStart(2, '0');
+      return `#${r}${g}${b}`.toLowerCase();
+    }
+
+    function selectMatchingOption(selectEl, targetValue) {
+      if (!selectEl || !targetValue) return;
+      targetValue = targetValue.toLowerCase();
+
+      for (let option of selectEl.options) {
+        if (option.value.toLowerCase() === targetValue) {
+          selectEl.value = option.value;
+          return;
+        }
+      }
+    }
+
+    function updateToolbarStylesFromCursor() {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+
+      let node = sel.anchorNode;
+      if (!node) return;
+
+      if (node.nodeType === Node.TEXT_NODE) {
+        node = node.parentElement;
+      }
+
+      const dayContent = node.closest('.day-content');
+      if (!dayContent) return;
+
+      const styles = window.getComputedStyle(node);
+
+      const textColorHex = rgbToHex(styles.color);
+      selectMatchingOption(document.getElementById('tool-color'), textColorHex);
+
+      if (styles.fontSize) {
+        selectMatchingOption(document.getElementById('tool-size'), styles.fontSize);
+      }
+      if (styles.fontFamily) {
+        const fontSelect = document.getElementById('tool-font');
+        for (let opt of fontSelect.options) {
+          if (styles.fontFamily.toLowerCase().includes(opt.value.toLowerCase())) {
+            fontSelect.value = opt.value;
+            break;
+          }
+        }
+      }
+    }
+
+    /* ===== CORREÇÃO DEFINITIVA DE RASTREAMENTO DO CURSOR E CHECKLIST ===== */
+    function captureCurrentSelection(forceIncludeCollapsed = true) {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      const container = range.commonAncestorContainer;
+      const dayContent = container.nodeType === 1
+        ? container.closest('.day-content')
+        : container.parentElement?.closest('.day-content');
+
+      if (dayContent) {
+        const dayIdx = Number(dayContent.dataset.day);
+        lastActiveContent = dayContent;
+        currentActiveDay = dayIdx;
+        if (forceIncludeCollapsed || !range.collapsed) {
+          const cloned = range.cloneRange();
+          savedRange = cloned;
+          savedRangesByDay[dayIdx] = cloned;
+        }
+      }
+    }
+
+    function saveSelection() {
+      captureCurrentSelection(true);
+    }
+
+    function isRangeUsable(range, expectedDayContent) {
+      if (!range || !range.startContainer || !range.startContainer.isConnected) return false;
+      if (!document.contains(range.commonAncestorContainer)) return false;
+      if (expectedDayContent && !expectedDayContent.contains(range.commonAncestorContainer)) return false;
+      return true;
+    }
+
+    function restoreSelection(preferCurrentDay = true) {
+      const activeDayContent = document.querySelector(`#day-${currentActiveDay} .day-content`);
+      let candidate = null;
+
+      if (preferCurrentDay && activeDayContent) {
+        if (isRangeUsable(savedRangesByDay[currentActiveDay], activeDayContent)) {
+          candidate = savedRangesByDay[currentActiveDay];
+        } else if (isRangeUsable(savedRange, activeDayContent)) {
+          candidate = savedRange;
+        }
+      } else if (isRangeUsable(savedRange)) {
+        candidate = savedRange;
+      }
+
+      if (candidate) {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(candidate);
+        return true;
+      }
+      return false;
+    }
+
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        const container = range.commonAncestorContainer;
+        const dayContent = container.nodeType === 1
+          ? container.closest('.day-content')
+          : container.parentElement?.closest('.day-content');
+
+        if (dayContent) {
+          captureCurrentSelection(true);
+          updateToolbarStylesFromCursor();
+        }
+      }
+    });
+
+    document.querySelectorAll('.toolbar-inline select, .toolbar-inline button, .custom-select-container').forEach(elem => {
+      elem.addEventListener('mousedown', (e) => {
+        // Evita perda de foco da área editável ao clicar nos botões da barra de ferramentas
+        if (elem.tagName !== 'SELECT') {
+          e.preventDefault();
+        }
+        captureCurrentSelection(true);
+      });
+    });
+
+    function recordState() {
+      if (isHistoryAction) return;
+      const currentState = JSON.stringify(agendaData);
+      if (undoStack.length === 0 || undoStack[undoStack.length - 1] !== currentState) {
+        undoStack.push(currentState);
+        if (undoStack.length > 200) undoStack.shift();
+        redoStack.length = 0;
+      }
+    }
+
+    function debouncedRecordState() {
+      clearTimeout(recordStateDebounce);
+      recordStateDebounce = setTimeout(() => {
+        recordState();
+      }, 400);
+    }
+
+    function performUndo() {
+      if (undoStack.length <= 1) return;
+      isHistoryAction = true;
+      const currentState = undoStack.pop();
+      redoStack.push(currentState);
+      const previousState = undoStack[undoStack.length - 1];
+      agendaData = JSON.parse(previousState);
+      localStorage.setItem(getAgendaStorageKey(), previousState);
+      renderWeek();
+      isHistoryAction = false;
+    }
+
+    function performRedo() {
+      if (redoStack.length === 0) return;
+      isHistoryAction = true;
+      const nextState = redoStack.pop();
+      undoStack.push(nextState);
+      agendaData = JSON.parse(nextState);
+      localStorage.setItem(getAgendaStorageKey(), nextState);
+      renderWeek();
+      isHistoryAction = false;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+      const modifier = isMac ? e.metaKey : e.ctrlKey;
+
+      if (modifier && e.key.toLowerCase() === 'z') {
+        if (e.shiftKey) {
+          e.preventDefault();
+          performRedo();
+        } else {
+          e.preventDefault();
+          performUndo();
+        }
+      } else if (modifier && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        performRedo();
+      }
+    });
+
+    function applyTheme() {
+      if (isDarkMode) {
+        document.body.classList.add('dark-mode');
+        btnTheme.innerText = '☀️';
+      } else {
+        document.body.classList.remove('dark-mode');
+        btnTheme.innerText = '🌙';
+      }
+    }
+
+    btnTheme.addEventListener('click', () => {
+      isDarkMode = !isDarkMode;
+      localStorage.setItem('dark_mode_enabled', JSON.stringify(isDarkMode));
+      applyTheme();
+    });
+
+    /* TROCA DO DIA EXIBIDO NA ÁREA PRINCIPAL */
+    function switchDay(dayIndex) {
+      const nextDay = Number(dayIndex);
+      const changedDay = currentActiveDay !== nextDay;
+      currentActiveDay = nextDay;
+      if (changedDay) {
+        savedRange = null;
+      }
+      
+      // Atualiza estado do painel direito
+      document.querySelectorAll('.day-box').forEach(box => {
+        box.classList.remove('active-view');
+      });
+      const targetBox = document.getElementById(`day-${nextDay}`);
+      if (targetBox) {
+        targetBox.classList.add('active-view');
+        const contentDiv = targetBox.querySelector('.day-content');
+        if (contentDiv) {
+          lastActiveContent = contentDiv;
+        }
+      }
+
+      // Atualiza estado das miniaturas no painel esquerdo
+      document.querySelectorAll('.thumb-card').forEach(card => {
+        card.classList.remove('active');
+        if (parseInt(card.dataset.day) === nextDay) {
+          card.classList.add('active');
+        }
+      });
+    }
+
+    function renderWeek() {
+      const monday = getMonday(currentDate);
+      const todayKey = formatDateKey(new Date());
+
+      // Limpa referências antigas de DOM antes de re-renderizar
+      savedRange = null;
+      Object.keys(savedRangesByDay).forEach(k => delete savedRangesByDay[k]);
+
+      for (let i = 0; i < 7; i++) {
+        const dayDate = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+        const dateKey = formatDateKey(dayDate);
+
+        const dayBox = document.getElementById(`day-${i}`);
+        const thumbCard = document.querySelector(`.thumb-card[data-day="${i}"]`);
+
+        const baseName = dayBox ? dayBox.dataset.baseName : '';
+        const isToday = dateKey === todayKey;
+        const formattedDate = `${dayDate.getDate()} de ${monthShortNames[dayDate.getMonth()]}`;
+
+        // Atualiza o painel principal do dia
+        if (dayBox) {
+          const titleSpan = dayBox.querySelector('.day-title');
+          const dateSpan = dayBox.querySelector('.day-date');
+          const contentDiv = dayBox.querySelector('.day-content');
+
+          titleSpan.innerHTML = isToday ? `${baseName} <span class="today-flag" title="Dia Atual">🚩</span>` : baseName;
+          dateSpan.innerText = formattedDate;
+          contentDiv.dataset.dateKey = dateKey;
+
+          const rawData = agendaData[dateKey];
+          if (typeof rawData === 'string') {
+            contentDiv.innerHTML = rawData;
+          } else {
+            contentDiv.innerHTML = '';
+          }
+        }
+
+        // Atualiza a miniatura lateral
+        if (thumbCard) {
+          const thumbTitle = thumbCard.querySelector('.thumb-title');
+          const thumbDate = thumbCard.querySelector('.thumb-date');
+          const thumbPreview = thumbCard.querySelector('.thumb-preview');
+
+          thumbTitle.innerHTML = isToday ? `${baseName} 🚩` : baseName;
+          thumbDate.innerText = `${dayDate.getDate()}/${dayDate.getMonth() + 1}`;
+
+          const rawData = agendaData[dateKey];
+          if (typeof rawData === 'string' && rawData.trim() !== '') {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = rawData;
+            const plainText = tempDiv.innerText || tempDiv.textContent || '';
+            thumbPreview.innerText = plainText.trim() !== '' ? plainText : 'Vazio...';
+          } else {
+            thumbPreview.innerHTML = '<i>Vazio...</i>';
+          }
+        }
+      }
+
+      // Garante a reativação do dia selecionado
+      switchDay(currentActiveDay);
+    }
+
+    document.querySelectorAll('.day-content').forEach(content => {
+      content.addEventListener('focus', () => {
+        lastActiveContent = content;
+        currentActiveDay = Number(content.dataset.day);
+        captureCurrentSelection(true);
+        updateToolbarStylesFromCursor();
+      });
+
+      content.addEventListener('click', () => {
+        lastActiveContent = content;
+        currentActiveDay = Number(content.dataset.day);
+        captureCurrentSelection(true);
+        updateToolbarStylesFromCursor();
+      });
+
+      content.addEventListener('keyup', () => {
+        captureCurrentSelection(true);
+        updateToolbarStylesFromCursor();
+        updateThumbnailPreview(content.dataset.day);
+      });
+
+      content.addEventListener('input', () => {
+        captureCurrentSelection(true);
+        saveCurrentState();
+        updateThumbnailPreview(content.dataset.day);
+        debouncedRecordState();
+      });
+
+      content.addEventListener('change', (e) => {
+        if (e.target.classList.contains('inline-checkbox')) {
+          if (e.target.checked) {
+            e.target.setAttribute('checked', 'checked');
+          } else {
+            e.target.removeAttribute('checked');
+          }
+          saveCurrentState();
+          recordState();
+        }
+      });
+    });
+
+    document.querySelectorAll('.day-content').forEach(content => {
+      content.addEventListener('paste', (e) => {
+        const cd = e.clipboardData || window.clipboardData;
+        if (!cd) return;
+        e.preventDefault();
+        document.execCommand('insertText', false, cd.getData('text/plain'));
+      });
+    });
+
+    function updateThumbnailPreview(dayIndex) {
+      const dayBox = document.getElementById(`day-${dayIndex}`);
+      const thumbCard = document.querySelector(`.thumb-card[data-day="${dayIndex}"]`);
+      if (dayBox && thumbCard) {
+        const contentDiv = dayBox.querySelector('.day-content');
+        const thumbPreview = thumbCard.querySelector('.thumb-preview');
+        const plainText = contentDiv.innerText || contentDiv.textContent || '';
+        if (plainText.trim() !== '') {
+          thumbPreview.innerText = plainText;
+        } else {
+          thumbPreview.innerHTML = '<i>Vazio...</i>';
+        }
+      }
+    }
+
+    function persistData() {
+      try {
+        localStorage.setItem(getAgendaStorageKey(), JSON.stringify(agendaData));
+        scheduleCloudSync();
+        return true;
+      } catch (err) {
+        console.error('Falha ao salvar:', err);
+        alert('Não foi possível salvar: o armazenamento do navegador está cheio.\nExporte um backup e apague anotações antigas.');
+        return false;
+      }
+    }
+
+    function pushSnapshot(force) {
+      try {
+        const snapshots = JSON.parse(localStorage.getItem('agenda_snapshots') || '[]');
+        const now = Date.now();
+        if (!force && snapshots.length && now - snapshots[snapshots.length - 1].ts < 5 * 60 * 1000) return;
+        snapshots.push({ ts: now, data: JSON.stringify(agendaData) });
+        while (snapshots.length > 5) snapshots.shift();
+        localStorage.setItem('agenda_snapshots', JSON.stringify(snapshots));
+      } catch (err) {
+        console.warn('Snapshot não criado:', err);
+      }
+    }
+
+    function saveCurrentState() {
+      document.querySelectorAll('.day-content').forEach(container => {
+        const dateKey = container.dataset.dateKey;
+        if (dateKey) {
+          agendaData[dateKey] = container.innerHTML;
+        }
+      });
+      persistData();
+    }
+
+    function clearHighlightFromSelection() {
+      restoreSelection();
+      if (!isRangeUsable(savedRange)) return;
+      const base = savedRange.commonAncestorContainer;
+      const scope = (base.nodeType === 1 ? base : base.parentElement)?.closest('.day-content');
+      if (!scope) return;
+      scope.querySelectorAll('span').forEach(span => {
+        try {
+          if (savedRange.intersectsNode(span)) {
+            span.style.backgroundColor = 'transparent';
+            span.style.color = 'inherit';
+          }
+        } catch (err) { /* nó fora do range */ }
+      });
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    }
+
+    function highlightSelectedText(color) {
+      if (color === 'transparent') {
+        clearHighlightFromSelection();
+        return;
+      }
+      restoreSelection();
+      if (!savedRange || savedRange.collapsed) return;
+
+      const span = document.createElement('span');
+      span.style.backgroundColor = color;
+      span.style.display = 'inline';
+
+      if (color === '#000000' || color === '#ff0033') {
+        span.style.color = '#ffffff';
+      }
+
+      try {
+        const extracted = savedRange.extractContents();
+        if (color === 'transparent') {
+          const innerSpans = extracted.querySelectorAll('span');
+          innerSpans.forEach(s => {
+            s.style.backgroundColor = 'transparent';
+            s.style.color = 'inherit';
+          });
+        }
+        span.appendChild(extracted);
+        savedRange.insertNode(span);
+      } catch (e) {
+        console.error("Erro ao grifar texto:", e);
+      }
+
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    }
+
+    function applyStyleToSelection(styleProp, value) {
+      restoreSelection();
+      if (!savedRange || savedRange.collapsed) return;
+
+      const span = document.createElement('span');
+      span.style[styleProp] = value;
+
+      try {
+        span.appendChild(savedRange.extractContents());
+        savedRange.insertNode(span);
+      } catch (err) {
+        if (styleProp === 'color') {
+          document.execCommand('foreColor', false, value);
+        }
+      }
+
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    }
+
+    /* LÓGICA DO DROPDOWN PERSONALIZADO DE GRIFAR */
+    const highlightTrigger = document.getElementById('highlight-trigger');
+    const highlightDropdown = document.getElementById('highlight-dropdown');
+
+    function positionHighlightDropdown() {
+      const rect = highlightTrigger.getBoundingClientRect();
+      const largura = highlightDropdown.offsetWidth || 140;
+      const altura = highlightDropdown.offsetHeight || 240;
+      const left = Math.max(6, Math.min(rect.left, window.innerWidth - largura - 6));
+      const top = Math.max(6, Math.min(rect.bottom + 4, window.innerHeight - altura - 6));
+      highlightDropdown.style.left = left + 'px';
+      highlightDropdown.style.top = top + 'px';
+    }
+
+    highlightTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropdownMenu.classList.remove('show');
+      if (highlightDropdown.classList.contains('show')) {
+        highlightDropdown.classList.remove('show');
+        return;
+      }
+      highlightDropdown.classList.add('show');
+      positionHighlightDropdown();
+    });
+
+    window.addEventListener('resize', () => highlightDropdown.classList.remove('show'));
+    document.querySelector('.toolbar-inline').addEventListener('scroll', () => highlightDropdown.classList.remove('show'), { passive: true });
+
+    document.querySelectorAll('.color-option').forEach(option => {
+      option.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const color = option.dataset.color;
+        highlightSelectedText(color);
+        highlightDropdown.classList.remove('show');
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.custom-select-container')) {
+        highlightDropdown.classList.remove('show');
+      }
+    });
+
+    document.getElementById('prev-week').addEventListener('click', () => {
+      saveCurrentState();
+      currentDate.setDate(currentDate.getDate() - 7);
+      renderWeek();
+    });
+
+    document.getElementById('next-week').addEventListener('click', () => {
+      saveCurrentState();
+      currentDate.setDate(currentDate.getDate() + 7);
+      renderWeek();
+    });
+
+    /* LÓGICA DO BOTÃO DE BUSCA POR DATA */
+    const btnSearchDate = document.getElementById('btn-search-date');
+    const inputSearchDate = document.getElementById('input-search-date');
+
+    btnSearchDate.addEventListener('click', () => {
+      const mondayDay = getMonday(currentDate);
+      inputSearchDate.value = formatDateKey(new Date(mondayDay.getFullYear(), mondayDay.getMonth(), mondayDay.getDate() + Number(currentActiveDay)));
+      searchModal.classList.add('show');
+    });
+
+    document.getElementById('btn-cancel-search').addEventListener('click', () => {
+      searchModal.classList.remove('show');
+    });
+
+    document.getElementById('btn-confirm-search').addEventListener('click', () => {
+      const val = inputSearchDate.value;
+      if (val) {
+        saveCurrentState();
+        const parts = val.split('-');
+        currentDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        
+        let dayOfWeek = currentDate.getDay();
+        currentActiveDay = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+        
+        renderWeek();
+        searchModal.classList.remove('show');
+      }
+    });
+
+    const btnMenuOptions = document.getElementById('btn-menu-options');
+    btnMenuOptions.addEventListener('click', (e) => {
+      e.stopPropagation();
+      highlightDropdown.classList.remove('show');
+      dropdownMenu.classList.toggle('show');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.menu-container')) {
+        dropdownMenu.classList.remove('show');
+      }
+    });
+
+    function updateAutoBadge() {
+      if (autoBackupEnabled) {
+        statusAutoBadge.innerText = 'ON';
+        statusAutoBadge.className = 'badge-auto on';
+        if (!autoBackupInterval) {
+          autoBackupInterval = setInterval(() => {
+            saveCurrentState();
+            pushSnapshot(false);
+          }, 30000);
+        }
+      } else {
+        statusAutoBadge.innerText = 'OFF';
+        statusAutoBadge.className = 'badge-auto off';
+        if (autoBackupInterval) {
+          clearInterval(autoBackupInterval);
+          autoBackupInterval = null;
+        }
+      }
+    }
+
+    function preparePrintColors() {
+      document.querySelectorAll('.day-content span').forEach(span => {
+        if (span.dataset.printFixed) return;
+        const rgb = (window.getComputedStyle(span).color.match(/\d+/g) || []).map(Number);
+        if (rgb.length >= 3 && (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) > 190) {
+          span.dataset.printFixed = '1';
+          span.dataset.origColor = span.style.color || '';
+          span.style.color = '#000000';
+        }
+      });
+    }
+
+    function restorePrintColors() {
+      document.querySelectorAll('.day-content span[data-print-fixed]').forEach(span => {
+        span.style.color = span.dataset.origColor || '';
+        delete span.dataset.printFixed;
+        delete span.dataset.origColor;
+      });
+    }
+
+    window.addEventListener('beforeprint', preparePrintColors);
+    window.addEventListener('afterprint', restorePrintColors);
+
+    function printSpecificDay(dayIndex, e) {
+      if (e) e.stopPropagation();
+      if (dayIndex !== 'all') {
+        const rdoBox = document.getElementById('day-' + dayIndex);
+        if (rdoBox && rdoBox.classList.contains('rdo-mode')) {
+          gerarRelatorio('dia', Number(dayIndex));
+          return;
+        }
+      }
+      saveCurrentState();
+
+      document.body.classList.remove('print-single-day');
+      document.querySelectorAll('.day-box').forEach(b => b.classList.remove('print-target'));
+
+      if (dayIndex !== 'all') {
+        const targetBox = document.getElementById(`day-${dayIndex}`);
+        if (targetBox) {
+          document.body.classList.add('print-single-day');
+          targetBox.classList.add('print-target');
+        }
+      }
+
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove('print-single-day');
+          document.querySelectorAll('.day-box').forEach(b => b.classList.remove('print-target'));
+        }, 1000);
+      }, 150);
+    }
+
+    document.getElementById('menu-export-pdf').addEventListener('click', () => {
+      dropdownMenu.classList.remove('show');
+      
+      const select = document.getElementById('pdf-day-select');
+      if (currentActiveDay !== null) {
+        select.value = currentActiveDay;
+      } else {
+        select.value = '0';
+      }
+
+      pdfModal.classList.add('show');
+    });
+
+    document.getElementById('btn-cancel-pdf').addEventListener('click', () => {
+      pdfModal.classList.remove('show');
+    });
+
+    document.getElementById('btn-confirm-pdf').addEventListener('click', () => {
+      pdfModal.classList.remove('show');
+      const selectedDay = document.getElementById('pdf-day-select').value;
+      printSpecificDay(selectedDay);
+    });
+
+    document.getElementById('menu-backup-manual').addEventListener('click', () => {
+      saveCurrentState();
+      const backup = {
+        format: 'agenda-gsm-v5',
+        colaborador: sbSession.user_email ? { user_id: sbSession.user_id, user_email: sbSession.user_email } : null,
+        exportado_em: new Date().toISOString(),
+        agendaData,
+        reminders,
+        rdoData,
+        rdoConfig,
+        standaloneNotes,
+        recurringHistory
+      };
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `agenda_gsm_backup_${formatDateKey(new Date())}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      dropdownMenu.classList.remove('show');
+    });
+
+    document.getElementById('menu-backup-auto').addEventListener('click', () => {
+      autoBackupEnabled = !autoBackupEnabled;
+      localStorage.setItem('auto_backup_enabled', JSON.stringify(autoBackupEnabled));
+      updateAutoBadge();
+      dropdownMenu.classList.remove('show');
+    });
+
+    document.getElementById('menu-restore-snapshot').addEventListener('click', () => {
+      dropdownMenu.classList.remove('show');
+      let snapshots = [];
+      try { snapshots = JSON.parse(localStorage.getItem('agenda_snapshots') || '[]'); } catch (err) { snapshots = []; }
+      if (!Array.isArray(snapshots) || !snapshots.length) {
+        alert('Nenhuma versão anterior guardada ainda.\nAtive o Backup Automático para criar versões a cada 5 minutos.');
+        return;
+      }
+      const last = snapshots[snapshots.length - 1];
+      const when = new Date(last.ts).toLocaleString('pt-BR');
+      if (!confirm(`Restaurar a versão de ${when}?\n\nAs anotações atuais serão substituídas.`)) return;
+      try {
+        pushSnapshot(true);
+        agendaData = JSON.parse(last.data);
+        persistData();
+        renderWeek();
+        recordState();
+        alert('Versão restaurada.');
+      } catch (err) {
+        alert('Não foi possível restaurar esta versão.');
+      }
+    });
+
+    const fileImportInput = document.getElementById('file-import');
+    document.getElementById('menu-backup-import').addEventListener('click', () => {
+      fileImportInput.click();
+      dropdownMenu.classList.remove('show');
+    });
+
+    fileImportInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          const isKnownFormat = imported && ['agenda-gsm-v5', 'agenda-gsm-v4', 'agenda-gsm-v3', 'agenda-gsm-v2'].includes(imported.format);
+          const importedData = isKnownFormat ? imported.agendaData : imported;
+          if (!importedData || Array.isArray(importedData) || typeof importedData !== 'object' ||
+              Object.entries(importedData).some(([k, v]) => !/^\d{4}-\d{2}-\d{2}$/.test(k) || typeof v !== 'string'))
+            throw new Error('Formato de agenda inválido');
+          const nextAgenda = { ...agendaData, ...importedData };
+          localStorage.setItem(getAgendaStorageKey(), JSON.stringify(nextAgenda));
+          agendaData = nextAgenda;
+          if (imported && Array.isArray(imported.reminders)) {
+            const merge = new Map(reminders.map(r => [r.id, r]));
+            imported.reminders.filter(r => r && typeof r.id === 'string' && typeof r.title === 'string' &&
+              Number.isFinite(r.when) && ['popup', 'alarm', 'notification'].includes(r.kind)).forEach(r => merge.set(r.id, r));
+            reminders = Array.from(merge.values());
+            localStorage.setItem(reminderStoreKey, JSON.stringify(reminders));
+          }
+          if (imported && imported.rdoData && typeof imported.rdoData === 'object') {
+            const normalized = normalizeRdoStore(imported.rdoData);
+            Object.keys(normalized).forEach(k => { rdoData[k] = normalized[k]; });
+            localStorage.setItem(rdoStoreKey, JSON.stringify(rdoData));
+          }
+          if (imported && imported.rdoConfig && typeof imported.rdoConfig === 'object') {
+            rdoConfig = Object.assign(rdoConfig, imported.rdoConfig);
+            persistRdoConfig();
+          }
+          if (imported && Array.isArray(imported.standaloneNotes)) {
+            const noteMap = new Map(standaloneNotes.map(n => [n.id, n]));
+            imported.standaloneNotes.forEach(n => { if (n && n.id) noteMap.set(n.id, n); });
+            standaloneNotes = Array.from(noteMap.values());
+            persistStandaloneNotes();
+            renderNotesGrid();
+          }
+          if (imported && Array.isArray(imported.recurringHistory)) {
+            recurringHistory = imported.recurringHistory;
+            localStorage.setItem(getRecHistoryStorageKey(), JSON.stringify(recurringHistory));
+          }
+          renderWeek();
+          renderReminders();
+          checkReminders();
+          recordState();
+          alert('Backup importado com sucesso!');
+        } catch (err) {
+          alert('Erro ao importar: arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('tool-undo').addEventListener('click', () => performUndo());
+    document.getElementById('tool-redo').addEventListener('click', () => performRedo());
+
+    document.getElementById('tool-bold').addEventListener('click', () => {
+      document.execCommand('bold', false, null);
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    });
+
+    document.getElementById('tool-italic').addEventListener('click', () => {
+      document.execCommand('italic', false, null);
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    });
+
+    /* ===== INSERÇÃO DE CHECKLIST EXATA NA POSIÇÃO DO CURSOR ===== */
+    document.getElementById('tool-checkbox').addEventListener('click', () => {
+      const targetContent = document.querySelector(`#day-${currentActiveDay} .day-content`);
+      if (!targetContent) return;
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'inline-checkbox';
+
+      // Verifica se já existe seleção ativa dentro da folha atual
+      const sel = window.getSelection();
+      let hasActiveInTarget = false;
+      if (sel && sel.rangeCount > 0) {
+        const r = sel.getRangeAt(0);
+        if (targetContent.contains(r.commonAncestorContainer)) {
+          hasActiveInTarget = true;
+        }
+      }
+
+      if (!hasActiveInTarget) {
+        // Restaura a última posição conhecida do cursor especificamente neste dia
+        const restored = restoreSelection(true);
+        if (!restored) {
+          // Se o usuário nunca clicou dentro da folha neste dia, posiciona no final dela
+          targetContent.focus();
+          const endRange = document.createRange();
+          endRange.selectNodeContents(targetContent);
+          endRange.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(endRange);
+        }
+      }
+
+      if (sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (targetContent.contains(range.commonAncestorContainer)) {
+          range.deleteContents();
+          range.insertNode(checkbox);
+
+          // Adiciona um espaço logo após o checkbox para facilitar a digitação contínua
+          const spaceNode = document.createTextNode('\u00A0');
+          checkbox.after(spaceNode);
+
+          const nextRange = document.createRange();
+          nextRange.setStartAfter(spaceNode);
+          nextRange.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(nextRange);
+
+          savedRange = nextRange.cloneRange();
+          savedRangesByDay[currentActiveDay] = nextRange.cloneRange();
+        }
+      }
+
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    });
+
+    document.getElementById('tool-reset').addEventListener('click', () => {
+      document.execCommand('removeFormat', false, null);
+      applyStyleToSelection('color', 'inherit');
+      highlightSelectedText('transparent');
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    });
+
+    document.getElementById('tool-size').addEventListener('change', (e) => {
+      applyStyleToSelection('fontSize', e.target.value);
+    });
+
+    document.getElementById('tool-font').addEventListener('change', (e) => {
+      applyStyleToSelection('fontFamily', e.target.value);
+    });
+
+    document.getElementById('tool-color').addEventListener('change', (e) => {
+      applyStyleToSelection('color', e.target.value);
+    });
+
+    document.getElementById('tool-number').addEventListener('click', () => {
+      document.execCommand('insertOrderedList', false, null);
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    });
+
+    document.getElementById('tool-bullet').addEventListener('click', () => {
+      document.execCommand('insertUnorderedList', false, null);
+      saveCurrentState();
+      updateThumbnailPreview(currentActiveDay);
+      recordState();
+    });
+
+    /* ===== AGENDAMENTO RECORRENTE / PARCELADO ===== */
+    const recurringModal = document.getElementById('recurring-modal');
+    const recHistoryList = document.getElementById('rec-history-list');
+    let recurringHistory = JSON.parse(localStorage.getItem(getRecHistoryStorageKey()) || '[]');
+
+    function addMonthsClamped(baseYear, baseMonth, baseDay, monthsToAdd) {
+      const targetYear = baseYear + Math.floor((baseMonth + monthsToAdd) / 12);
+      const targetMonth = (baseMonth + monthsToAdd) % 12;
+      const lastDayOfTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const clampedDay = Math.min(baseDay, lastDayOfTargetMonth);
+      return new Date(targetYear, targetMonth, clampedDay);
+    }
+
+    function nextBusinessDay(dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + 1);
+      while (d.getDay() === 0 || d.getDay() === 6) {
+        d.setDate(d.getDate() + 1);
+      }
+      return d;
+    }
+
+    function generateOccurrenceDates(startStr, freq, count) {
+      const parts = startStr.split('-').map(Number);
+      const y = parts[0], m = parts[1] - 1, d = parts[2];
+      const dates = [];
+      let cursor = new Date(y, m, d);
+
+      for (let i = 0; i < count; i++) {
+        if (i === 0) {
+          if (freq === 'dias_uteis' && (cursor.getDay() === 0 || cursor.getDay() === 6)) {
+            cursor = nextBusinessDay(cursor);
+          }
+          dates.push(new Date(cursor.getTime()));
+          continue;
+        }
+        switch (freq) {
+          case 'diario':
+            cursor = new Date(y, m, d + i);
+            break;
+          case 'dias_uteis':
+            cursor = nextBusinessDay(cursor);
+            break;
+          case 'semanal':
+            cursor = new Date(y, m, d + i * 7);
+            break;
+          case 'quinzenal':
+            cursor = new Date(y, m, d + i * 15);
+            break;
+          case 'mensal':
+            cursor = addMonthsClamped(y, m, d, i);
+            break;
+          case 'bimestral':
+            cursor = addMonthsClamped(y, m, d, i * 2);
+            break;
+          case 'trimestral':
+            cursor = addMonthsClamped(y, m, d, i * 3);
+            break;
+          case 'semestral':
+            cursor = addMonthsClamped(y, m, d, i * 6);
+            break;
+          case 'anual':
+            cursor = addMonthsClamped(y, m, d, i * 12);
+            break;
+          default:
+            cursor = addMonthsClamped(y, m, d, i);
+        }
+        dates.push(new Date(cursor.getTime()));
+      }
+      return dates;
+    }
+
+    function renderRecurringHistory() {
+      recHistoryList.replaceChildren();
+      if (!recurringHistory.length) {
+        recHistoryList.textContent = 'Nenhuma recorrência lançada ainda.';
+        return;
+      }
+      recurringHistory.slice().reverse().forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'reminder-entry';
+        const info = document.createElement('div');
+        info.innerHTML = `<b>${escapeHtml(item.desc)}</b> <span class="rec-badge">${escapeHtml(item.freqLabel)} · ${item.count}x</span><br>` +
+          `<span style="opacity:0.75;">Início: ${item.startStr.split('-').reverse().join('/')} ${item.value ? '· ' + escapeHtml(item.value) : ''}</span>`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = 'Remover série da agenda';
+        delBtn.addEventListener('click', () => {
+          if (!confirm(`Remover todas as ${item.count} ocorrências de "${item.desc}" da agenda?`)) return;
+          (item.dateKeys || []).forEach(dk => {
+            if (!agendaData[dk]) return;
+            const temp = document.createElement('div');
+            temp.innerHTML = agendaData[dk];
+            temp.querySelectorAll(`[data-rec-id="${item.id}"]`).forEach(el => el.remove());
+            agendaData[dk] = temp.innerHTML;
+          });
+          recurringHistory = recurringHistory.filter(h => h.id !== item.id);
+          localStorage.setItem(getRecHistoryStorageKey(), JSON.stringify(recurringHistory));
+          persistData();
+          renderWeek();
+          recordState();
+          renderRecurringHistory();
+        });
+        row.append(info, delBtn);
+        recHistoryList.appendChild(row);
+      });
+    }
+
+    document.getElementById('btn-recurring').addEventListener('click', () => {
+      saveCurrentState();
+      const monday = getMonday(currentDate);
+      const activeDate = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + Number(currentActiveDay));
+      document.getElementById('rec-start').value = formatDateKey(activeDate);
+      document.getElementById('rec-error').textContent = '';
+      renderRecurringHistory();
+      recurringModal.classList.add('show');
+    });
+
+    document.getElementById('rec-close').addEventListener('click', () => {
+      recurringModal.classList.remove('show');
+    });
+
+    document.getElementById('rec-apply').addEventListener('click', () => {
+      const desc = document.getElementById('rec-desc').value.trim();
+      const freqSelect = document.getElementById('rec-freq');
+      const freq = freqSelect.value;
+      const freqLabel = freqSelect.options[freqSelect.selectedIndex].text.split(' ')[0];
+      const count = parseInt(document.getElementById('rec-count').value, 10);
+      const startStr = document.getElementById('rec-start').value;
+      const valStr = document.getElementById('rec-value').value.trim();
+      const withCheckbox = document.getElementById('rec-add-checkbox').checked;
+      const withParcela = document.getElementById('rec-show-parcela').checked;
+      const errEl = document.getElementById('rec-error');
+
+      if (!desc) { errEl.textContent = 'Informe a descrição do lançamento.'; return; }
+      if (!startStr) { errEl.textContent = 'Selecione a data da primeira ocorrência.'; return; }
+      if (!Number.isFinite(count) || count < 1 || count > 120) { errEl.textContent = 'Quantidade deve ser entre 1 e 120.'; return; }
+
+      saveCurrentState();
+      const dates = generateOccurrenceDates(startStr, freq, count);
+      const seriesId = 'rec_' + Date.now().toString(36);
+      const padLen = String(count).length < 2 ? 2 : String(count).length;
+      const dateKeys = [];
+
+      dates.forEach((dt, idx) => {
+        const dk = formatDateKey(dt);
+        dateKeys.push(dk);
+        const parcelaTag = withParcela ? ` (${String(idx + 1).padStart(padLen, '0')}/${String(count).padStart(padLen, '0')})` : '';
+        const valTag = valStr ? ` — ${escapeHtml(valStr)}` : '';
+        const cbHtml = withCheckbox ? '<input type="checkbox" class="inline-checkbox"> ' : '';
+        const lineHtml = `<div data-rec-id="${seriesId}">${cbHtml}<b>🔁 ${escapeHtml(desc)}${parcelaTag}</b>${valTag}</div>`;
+        agendaData[dk] = (agendaData[dk] || '') + lineHtml;
+      });
+
+      recurringHistory.push({
+        id: seriesId,
+        desc,
+        freq,
+        freqLabel,
+        count,
+        startStr,
+        value: valStr,
+        dateKeys
+      });
+      localStorage.setItem(getRecHistoryStorageKey(), JSON.stringify(recurringHistory));
+
+      persistData();
+      renderWeek();
+      recordState();
+      errEl.textContent = '';
+      document.getElementById('rec-desc').value = '';
+      document.getElementById('rec-value').value = '';
+      renderRecurringHistory();
+      alert(`Sucesso! ${count} ocorrência(s) lançada(s) na agenda.`);
+    });
+
+    /* ===== BLOCO DE NOTAS INDEPENDENTE (TELA CHEIA) ===== */
+    const NOTE_PASSWORD_SECRET = 'stephanie';
+
+    // 10 cores suaves e bem distintas para classificação visual sem ofuscar o texto
+    const NOTE_COLORS = [
+      { id: 'c01', name: 'Branco Papel',     bg: '#ffffff', order: 1 },
+      { id: 'c02', name: 'Amarelo Creme',    bg: '#fef9c3', order: 2 },
+      { id: 'c03', name: 'Azul Céu',         bg: '#e0f2fe', order: 3 },
+      { id: 'c04', name: 'Verde Menta',      bg: '#dcfce7', order: 4 },
+      { id: 'c05', name: 'Rosa Pétala',      bg: '#ffe4e6', order: 5 },
+      { id: 'c06', name: 'Lilás Lavanda',    bg: '#f3e8ff', order: 6 },
+      { id: 'c07', name: 'Pêssego Suave',    bg: '#ffedd5', order: 7 },
+      { id: 'c08', name: 'Turquesa Água',    bg: '#ccfbf1', order: 8 },
+      { id: 'c09', name: 'Cinza Nuvem',      bg: '#f1f5f9', order: 9 },
+      { id: 'c10', name: 'Areia Dourada',    bg: '#fef3c7', order: 10 }
+    ];
+
+    let standaloneNotes = JSON.parse(localStorage.getItem(getNotesStorageKey()) || '[]');
+    let editingNoteId = null;
+    let selectedNoteColorId = 'c01';
+    let pendingUnlockCallback = null;
+
+    const notesFullscreenModal = document.getElementById('notes-fullscreen-modal');
+    const notesGridView = document.getElementById('notes-grid-view');
+    const noteEditorView = document.getElementById('note-editor-view');
+    const noteSheetContainer = document.getElementById('note-sheet-container');
+    const noteTitleInput = document.getElementById('note-title-input');
+    const noteBodyInput = document.getElementById('note-body-input');
+    const noteLockCheckbox = document.getElementById('note-lock-checkbox');
+    const notesSortSelect = document.getElementById('notes-sort-select');
+    const btnNotesBackGrid = document.getElementById('btn-notes-back-grid');
+
+    function persistStandaloneNotes() {
+      try {
+        localStorage.setItem(getNotesStorageKey(), JSON.stringify(standaloneNotes));
+        return true;
+      } catch (err) {
+        alert('Espaço de armazenamento cheio ao salvar nota.');
+        return false;
+      }
+    }
+
+    function getNoteColorObj(colorId) {
+      return NOTE_COLORS.find(c => c.id === colorId) || NOTE_COLORS[0];
+    }
+
+    function applyEditorColor(colorId) {
+      selectedNoteColorId = colorId;
+      const cObj = getNoteColorObj(colorId);
+      noteSheetContainer.style.backgroundColor = cObj.bg;
+      document.querySelectorAll('#note-color-palette .note-swatch').forEach(sw => {
+        sw.classList.toggle('selected', sw.dataset.colorId === colorId);
+      });
+    }
+
+    function buildColorPalette() {
+      const palette = document.getElementById('note-color-palette');
+      palette.innerHTML = '';
+      NOTE_COLORS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'note-swatch';
+        btn.dataset.colorId = c.id;
+        btn.style.backgroundColor = c.bg;
+        btn.title = c.name;
+        btn.addEventListener('click', () => applyEditorColor(c.id));
+        palette.appendChild(btn);
+      });
+    }
+    buildColorPalette();
+
+    function requestNotePassword(onSuccess) {
+      const passModal = document.getElementById('note-password-modal');
+      const passInput = document.getElementById('note-pass-input');
+      const passError = document.getElementById('note-pass-error');
+      passInput.value = '';
+      passError.textContent = '';
+      pendingUnlockCallback = onSuccess;
+      passModal.classList.add('show');
+      setTimeout(() => passInput.focus(), 50);
+    }
+
+    document.getElementById('btn-note-pass-cancel').addEventListener('click', () => {
+      document.getElementById('note-password-modal').classList.remove('show');
+      pendingUnlockCallback = null;
+    });
+
+    function verifyNotePassword() {
+      const passInput = document.getElementById('note-pass-input');
+      const passError = document.getElementById('note-pass-error');
+      if (passInput.value === NOTE_PASSWORD_SECRET) {
+        document.getElementById('note-password-modal').classList.remove('show');
+        const cb = pendingUnlockCallback;
+        pendingUnlockCallback = null;
+        if (typeof cb === 'function') cb();
+      } else {
+        passError.textContent = 'Senha incorreta. Tente novamente.';
+        passInput.focus();
+        passInput.select();
+      }
+    }
+
+    document.getElementById('btn-note-pass-confirm').addEventListener('click', verifyNotePassword);
+    document.getElementById('note-pass-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        verifyNotePassword();
+      }
+    });
+
+    function showNotesGridView() {
+      noteEditorView.classList.remove('show');
+      notesGridView.style.display = 'grid';
+      btnNotesBackGrid.style.display = 'none';
+      editingNoteId = null;
+      renderNotesGrid();
+    }
+
+    function openNoteEditor(noteObj) {
+      notesGridView.style.display = 'none';
+      noteEditorView.classList.add('show');
+      btnNotesBackGrid.style.display = 'inline-flex';
+
+      if (noteObj) {
+        editingNoteId = noteObj.id;
+        noteTitleInput.value = noteObj.title || '';
+        noteBodyInput.value = noteObj.body || '';
+        noteLockCheckbox.checked = !!noteObj.locked;
+        applyEditorColor(noteObj.colorId || 'c01');
+      } else {
+        editingNoteId = null;
+        noteTitleInput.value = '';
+        noteBodyInput.value = '';
+        noteLockCheckbox.checked = false;
+        applyEditorColor('c01');
+      }
+      noteTitleInput.focus();
+    }
+
+    function getSortedNotes() {
+      const mode = notesSortSelect.value;
+      const list = standaloneNotes.slice();
+      if (mode === 'created_desc') {
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      } else if (mode === 'created_asc') {
+        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      } else if (mode === 'alpha_asc') {
+        list.sort((a, b) => (a.title || 'Sem título').localeCompare(b.title || 'Sem título', 'pt-BR', { sensitivity: 'base' }));
+      } else if (mode === 'alpha_desc') {
+        list.sort((a, b) => (b.title || 'Sem título').localeCompare(a.title || 'Sem título', 'pt-BR', { sensitivity: 'base' }));
+      } else if (mode === 'color') {
+        list.sort((a, b) => {
+          const oa = getNoteColorObj(a.colorId).order;
+          const ob = getNoteColorObj(b.colorId).order;
+          if (oa !== ob) return oa - ob;
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+      }
+      return list;
+    }
+
+    function printNotesList(notesToPrint) {
+      if (!notesToPrint || !notesToPrint.length) {
+        alert('Nenhuma nota selecionada para impressão.');
+        return;
+      }
+      const sheet = document.getElementById('notes-print-sheet');
+      sheet.innerHTML = '';
+      const emitido = new Date().toLocaleString('pt-BR');
+
+      notesToPrint.forEach(note => {
+        const cObj = getNoteColorObj(note.colorId);
+        const page = document.createElement('div');
+        page.className = 'printed-note-page';
+        page.style.backgroundColor = cObj.bg;
+        const dtStr = note.createdAt ? new Date(note.createdAt).toLocaleString('pt-BR') : '';
+        page.innerHTML =
+          `<div class="printed-note-header">` +
+            `<div class="printed-note-title">${escapeHtml(note.title || 'Nota sem título')}</div>` +
+            `<div class="printed-note-meta">${escapeHtml(cObj.name)}${dtStr ? ' · Criada em ' + dtStr : ''}</div>` +
+          `</div>` +
+          `<div class="printed-note-body">${escapeHtml(note.body || '')}</div>` +
+          `<div style="margin-top:8px;font-size:7.5pt;color:#444;text-align:right;">Agenda GSM · Bloco de Notas · Impresso em ${emitido}</div>`;
+        sheet.appendChild(page);
+      });
+
+      setPrintPage('A4 portrait', '12mm');
+      document.body.classList.add('print-notes');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove('print-notes');
+        }, 800);
+      }, 150);
+    }
+
+    function renderNotesGrid() {
+      notesGridView.innerHTML = '';
+      const list = getSortedNotes();
+
+      if (!list.length) {
+        notesGridView.innerHTML = '<div class="notes-empty-msg">Nenhuma nota criada ainda.<br>Clique em <b>"＋ Nova Nota"</b> para abrir uma folha de caderno.</div>';
+        return;
+      }
+
+      list.forEach(note => {
+        const cObj = getNoteColorObj(note.colorId);
+        const card = document.createElement('div');
+        card.className = 'note-mini-card';
+        card.style.backgroundColor = cObj.bg;
+
+        const titleText = (note.title && note.title.trim()) ? note.title.trim() : 'Nota sem título';
+        const dateLabel = note.createdAt ? new Date(note.createdAt).toLocaleDateString('pt-BR') : '';
+
+        if (note.locked) {
+          // Quando protegida por senha, exibe apenas o cadeado na miniatura
+          card.innerHTML =
+            `<div class="note-mini-locked">` +
+              `<div class="lock-icon">🔒</div>` +
+              `<div class="lock-label">Nota Protegida</div>` +
+            `</div>` +
+            `<div class="note-mini-footer">` +
+              `<span>${dateLabel}</span>` +
+              `<div class="note-mini-actions">` +
+                `<button type="button" class="note-mini-icon-btn btn-mini-print" title="Imprimir nota">🖨️</button>` +
+                `<button type="button" class="note-mini-icon-btn btn-mini-del" title="Excluir nota">🗑️</button>` +
+              `</div>` +
+            `</div>`;
+        } else {
+          card.innerHTML =
+            `<div class="note-mini-top">` +
+              `<div class="note-mini-title">${escapeHtml(titleText)}</div>` +
+            `</div>` +
+            `<div class="note-mini-body">${escapeHtml(note.body || '')}</div>` +
+            `<div class="note-mini-footer">` +
+              `<span>${dateLabel}</span>` +
+              `<div class="note-mini-actions">` +
+                `<button type="button" class="note-mini-icon-btn btn-mini-print" title="Imprimir nota individualmente">🖨️</button>` +
+                `<button type="button" class="note-mini-icon-btn btn-mini-del" title="Excluir nota">🗑️</button>` +
+              `</div>` +
+            `</div>`;
+        }
+
+        // Abrir para editar ao clicar na miniatura
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.note-mini-icon-btn')) return;
+          if (note.locked) {
+            requestNotePassword(() => openNoteEditor(note));
+          } else {
+            openNoteEditor(note);
+          }
+        });
+
+        // Botão de impressão individual na miniatura
+        card.querySelector('.btn-mini-print').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (note.locked) {
+            requestNotePassword(() => printNotesList([note]));
+          } else {
+            printNotesList([note]);
+          }
+        });
+
+        // Botão de exclusão na miniatura
+        card.querySelector('.btn-mini-del').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const doDelete = () => {
+            if (!confirm(`Excluir permanentemente a nota "${titleText}"?`)) return;
+            standaloneNotes = standaloneNotes.filter(n => n.id !== note.id);
+            persistStandaloneNotes();
+            renderNotesGrid();
+          };
+          if (note.locked) {
+            requestNotePassword(doDelete);
+          } else {
+            doDelete();
+          }
+        });
+
+        notesGridView.appendChild(card);
+      });
+    }
+
+    document.getElementById('btn-notepad').addEventListener('click', () => {
+      saveCurrentState();
+      notesFullscreenModal.classList.add('show');
+      showNotesGridView();
+    });
+
+    document.getElementById('btn-close-notepad').addEventListener('click', () => {
+      notesFullscreenModal.classList.remove('show');
+    });
+
+    document.getElementById('btn-new-note').addEventListener('click', () => {
+      openNoteEditor(null);
+    });
+
+    btnNotesBackGrid.addEventListener('click', () => {
+      showNotesGridView();
+    });
+
+    notesSortSelect.addEventListener('change', () => {
+      renderNotesGrid();
+    });
+
+    document.getElementById('btn-save-current-note').addEventListener('click', () => {
+      const title = noteTitleInput.value.trim();
+      const body = noteBodyInput.value;
+      const locked = noteLockCheckbox.checked;
+
+      if (!title && !body.trim()) {
+        alert('Digite um título ou conteúdo antes de salvar a nota.');
+        noteTitleInput.focus();
+        return;
+      }
+
+      if (editingNoteId) {
+        const idx = standaloneNotes.findIndex(n => n.id === editingNoteId);
+        if (idx >= 0) {
+          standaloneNotes[idx].title = title || 'Nota sem título';
+          standaloneNotes[idx].body = body;
+          standaloneNotes[idx].colorId = selectedNoteColorId;
+          standaloneNotes[idx].locked = locked;
+          standaloneNotes[idx].updatedAt = Date.now();
+        }
+      } else {
+        standaloneNotes.push({
+          id: 'note_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          title: title || 'Nota sem título',
+          body: body,
+          colorId: selectedNoteColorId,
+          locked: locked,
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+      }
+
+      persistStandaloneNotes();
+      showNotesGridView();
+    });
+
+    document.getElementById('btn-delete-current-note').addEventListener('click', () => {
+      if (!editingNoteId) {
+        showNotesGridView();
+        return;
+      }
+      if (!confirm('Deseja excluir esta nota permanentemente?')) return;
+      standaloneNotes = standaloneNotes.filter(n => n.id !== editingNoteId);
+      persistStandaloneNotes();
+      showNotesGridView();
+    });
+
+    document.getElementById('btn-print-current-note').addEventListener('click', () => {
+      const tempNote = {
+        title: noteTitleInput.value.trim() || 'Nota sem título',
+        body: noteBodyInput.value,
+        colorId: selectedNoteColorId,
+        createdAt: Date.now()
+      };
+      printNotesList([tempNote]);
+    });
+
+    /* MODAL DE IMPRESSÃO SELETIVA NA TELA PRINCIPAL DO BLOCO DE NOTAS */
+    const notesPrintModal = document.getElementById('notes-print-modal');
+    const notesPrintChecklist = document.getElementById('notes-print-checklist');
+
+    document.getElementById('btn-notes-print-menu').addEventListener('click', () => {
+      const list = getSortedNotes();
+      if (!list.length) {
+        alert('Não há notas salvas para imprimir.');
+        return;
+      }
+      notesPrintChecklist.innerHTML = '';
+      list.forEach(note => {
+        const cObj = getNoteColorObj(note.colorId);
+        const label = document.createElement('label');
+        label.className = 'notes-print-item';
+        const displayTitle = note.locked ? `🔒 Nota Protegida (${new Date(note.createdAt).toLocaleDateString('pt-BR')})` : (note.title || 'Nota sem título');
+        label.innerHTML =
+          `<input type="checkbox" value="${note.id}" checked>` +
+          `<span class="notes-print-dot" style="background:${cObj.bg};"></span>` +
+          `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(displayTitle)}</span>`;
+        notesPrintChecklist.appendChild(label);
+      });
+      notesPrintModal.classList.add('show');
+    });
+
+    document.getElementById('btn-notes-select-all').addEventListener('click', () => {
+      notesPrintChecklist.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
+    });
+
+    document.getElementById('btn-notes-unselect-all').addEventListener('click', () => {
+      notesPrintChecklist.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    });
+
+    document.getElementById('btn-notes-print-cancel').addEventListener('click', () => {
+      notesPrintModal.classList.remove('show');
+    });
+
+    document.getElementById('btn-notes-print-confirm').addEventListener('click', () => {
+      const selectedIds = Array.from(notesPrintChecklist.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+      if (!selectedIds.length) {
+        alert('Marque pelo menos uma nota para imprimir.');
+        return;
+      }
+      const selectedNotes = standaloneNotes.filter(n => selectedIds.includes(n.id));
+      const hasLocked = selectedNotes.some(n => n.locked);
+      notesPrintModal.classList.remove('show');
+
+      if (hasLocked) {
+        requestNotePassword(() => printNotesList(selectedNotes));
+      } else {
+        printNotesList(selectedNotes);
+      }
+    });
+
+    /* ===== CUPOM (TÉRMICA 58 / 80 mm) ===== */
+    const cupomModal = document.getElementById('cupom-modal');
+    const cupomDaySelect = document.getElementById('cupom-day-select');
+    const cupomWidthSelect = document.getElementById('cupom-width');
+    let printPageRuleEl = null;
+
+    function setPrintPage(size, margin) {
+      if (!printPageRuleEl) {
+        printPageRuleEl = document.createElement('style');
+        document.head.appendChild(printPageRuleEl);
+      }
+      printPageRuleEl.textContent = '@media print { @page { size: ' + size + '; margin: ' + margin + '; } }';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function buildCupomText(contentDiv) {
+      const clone = contentDiv.cloneNode(true);
+      clone.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.replaceWith(document.createTextNode(cb.checked || cb.hasAttribute('checked') ? '[X] ' : '[ ] '));
+      });
+      const holder = document.createElement('div');
+      holder.style.cssText = 'position:absolute;left:-9999px;top:0;width:52mm;white-space:pre-wrap;font:10px "Courier New",monospace;';
+      holder.appendChild(clone);
+      document.body.appendChild(holder);
+      const text = (clone.innerText || clone.textContent || '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      holder.remove();
+      return text;
+    }
+
+    function printCupom(scope, widthMm) {
+      saveCurrentState();
+      preparePrintColors();
+
+      const sheet = document.getElementById('cupom-sheet');
+      sheet.innerHTML = '';
+
+      const mondayCupom = getMonday(currentDate);
+      const days = scope === 'all' ? [0, 1, 2, 3, 4, 5, 6] : [Number(scope)];
+      const emitido = new Date().toLocaleString('pt-BR');
+
+      days.forEach(i => {
+        const dayDate = new Date(mondayCupom.getFullYear(), mondayCupom.getMonth(), mondayCupom.getDate() + i);
+        const contentDiv = document.querySelector('#day-' + i + ' .day-content');
+        const body = contentDiv ? buildCupomText(contentDiv) : '';
+        const linhas = body ? body.split('\n').length : 0;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'cupom-dia';
+        const colabLine = sbSession.user_email ? '<div class="cupom-line">COLAB: ' + escapeHtml(sbSession.user_email) + '</div>' : '';
+        wrap.innerHTML =
+          '<div class="cupom-title">AGENDA GSM</div>' +
+          '<div class="cupom-center">CUPOM DE ANOTACOES</div>' +
+          '<div class="cupom-sep"></div>' +
+          colabLine +
+          '<div class="cupom-sep"></div>' +
+          '<div class="cupom-line">DATA: ' + dayDate.toLocaleDateString('pt-BR') + '</div>' +
+          '<div class="cupom-line">DIA: ' + dayDate.toLocaleDateString('pt-BR', { weekday: 'long' }).toUpperCase() + '</div>' +
+          '<div class="cupom-sep"></div>' +
+          '<div class="cupom-line">' + escapeHtml(body || '(sem anotacoes)') + '</div>' +
+          '<div class="cupom-sep"></div>' +
+          '<div class="cupom-line">LINHAS: ' + linhas + '</div>' +
+          '<div class="cupom-line">EMITIDO: ' + emitido + '</div>' +
+          '<div class="cupom-fim">*** FIM ***</div>';
+        sheet.appendChild(wrap);
+      });
+
+      setPrintPage(widthMm + 'mm auto', '3mm');
+      document.body.classList.add('print-cupom');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove('print-cupom');
+          restorePrintColors();
+        }, 800);
+      }, 150);
+    }
+
+    document.getElementById('btn-cupom').addEventListener('click', () => {
+      cupomDaySelect.value = String(Number(currentActiveDay));
+      cupomModal.classList.add('show');
+    });
+
+    document.getElementById('btn-cancel-cupom').addEventListener('click', () => {
+      cupomModal.classList.remove('show');
+    });
+
+    document.getElementById('btn-confirm-cupom').addEventListener('click', () => {
+      cupomModal.classList.remove('show');
+      printCupom(cupomDaySelect.value, cupomWidthSelect.value);
+    });
+
+    // Lembretes locais: avisos são verificados enquanto esta página está aberta/ativa.
+    let reminderStoreKey = getReminderStorageKey();
+    const reminderModal = document.getElementById('reminder-modal');
+    const reminderList = document.getElementById('reminder-list');
+    const reminderAlert = document.getElementById('reminder-alert');
+    const reminderTitle = document.getElementById('reminder-title');
+    const reminderDescription = document.getElementById('reminder-description');
+    const reminderDateTime = document.getElementById('reminder-datetime');
+    const reminderKind = document.getElementById('reminder-alert-kind');
+    const reminderError = document.getElementById('reminder-error');
+    let reminderEditingId = null;
+    let reminderSound = null;
+    let reminderAudioContext = null;
+    let reminderQueue = [];
+    let reminders = [];
+    try {
+      const savedReminders = JSON.parse(localStorage.getItem(reminderStoreKey) || '[]');
+      if (Array.isArray(savedReminders)) reminders = savedReminders.filter(r => r && typeof r.id === 'string' && typeof r.title === 'string' && Number.isFinite(r.when));
+    } catch (err) { console.warn('Lembretes salvos ilegíveis:', err); }
+
+    function localDateTimeValue(d) {
+      return formatDateKey(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function reminderText(r) { return new Date(r.when).toLocaleString('pt-BR') + ' — ' + r.title; }
+    function persistReminders() {
+      try { localStorage.setItem(reminderStoreKey, JSON.stringify(reminders)); return true; }
+      catch (err) { reminderError.textContent = 'Não foi possível salvar: espaço do navegador esgotado. Faça um backup.'; return false; }
+    }
+    function sortReminders() { reminders.sort((a, b) => a.when - b.when); }
+    function renderReminders() {
+      sortReminders();
+      reminderList.replaceChildren();
+      if (!reminders.length) { reminderList.textContent = 'Nenhum lembrete salvo.'; return; }
+      reminders.forEach(r => {
+        const box = document.createElement('div'); box.className = 'reminder-entry';
+        const header = document.createElement('div');
+        header.textContent = (r.fired ? '✓ Avisado: ' : '⏰ ') + reminderText(r);
+        const note = document.createElement('div'); note.textContent = r.description || '';
+        const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Editar';
+        edit.addEventListener('click', () => {
+          reminderEditingId = r.id;
+          reminderTitle.value = r.title;
+          reminderDescription.value = r.description || '';
+          reminderDateTime.value = localDateTimeValue(new Date(r.when));
+          reminderKind.value = r.kind || 'popup';
+          reminderError.textContent = 'Editando lembrete. Salve para atualizar.';
+          reminderTitle.focus();
+        });
+        const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Excluir';
+        del.addEventListener('click', () => {
+          if (!confirm('Excluir o lembrete "' + r.title + '"?')) return;
+          const old = reminders;
+          reminders = reminders.filter(item => item.id !== r.id);
+          if (!persistReminders()) { reminders = old; return; }
+          reminderQueue = reminderQueue.filter(item => item.id !== r.id);
+          renderReminders();
+        });
+        box.append(header, note, edit, del);
+        reminderList.append(box);
+      });
+    }
+    function newReminderDefaults() {
+      reminderEditingId = null;
+      reminderTitle.value = '';
+      reminderDescription.value = '';
+      reminderKind.value = 'popup';
+      const d = new Date(); d.setMinutes(d.getMinutes() + 5, 0, 0);
+      reminderDateTime.value = localDateTimeValue(d);
+      reminderError.textContent = '';
+    }
+    document.getElementById('btn-reminders').addEventListener('click', () => {
+      newReminderDefaults(); renderReminders();
+      reminderModal.classList.add('show'); reminderTitle.focus();
+    });
+    document.getElementById('reminder-close').addEventListener('click', () => reminderModal.classList.remove('show'));
+    document.getElementById('reminder-save').addEventListener('click', async () => {
+      const title = reminderTitle.value.trim();
+      const when = new Date(reminderDateTime.value).getTime();
+      if (!title || !Number.isFinite(when)) { reminderError.textContent = 'Informe um título e a data e hora.'; return; }
+      if (when <= Date.now()) { reminderError.textContent = 'Escolha uma data e hora futuras.'; return; }
+      const kind = reminderKind.value;
+      if (kind === 'notification') {
+        if (!('Notification' in window) || !window.isSecureContext) {
+          reminderError.textContent = 'Notificações indisponíveis neste endereço. Escolha Popup ou Alarme.'; return;
+        }
+        if (Notification.permission !== 'granted') {
+          const result = await Notification.requestPermission();
+          if (result !== 'granted') { reminderError.textContent = 'Permissão negada. Escolha Popup ou Alarme.'; return; }
+        }
+      }
+      if (kind === 'alarm') {
+        try {
+          reminderAudioContext = reminderAudioContext || new (window.AudioContext || window.webkitAudioContext)();
+          await reminderAudioContext.resume();
+        } catch (err) { reminderError.textContent = 'Áudio indisponível neste navegador. Selecione Popup.'; return; }
+      }
+      const id = reminderEditingId || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random());
+      const r = { id, title, description: reminderDescription.value.trim(), when, kind, fired: false };
+      const old = reminders;
+      reminders = reminders.filter(item => item.id !== id).concat(r);
+      if (!persistReminders()) { reminders = old; return; }
+      newReminderDefaults(); renderReminders(); checkReminders();
+    });
+    function playReminderTone() {
+      try {
+        const ctx = reminderAudioContext || new (window.AudioContext || window.webkitAudioContext)();
+        reminderAudioContext = ctx; ctx.resume();
+        let i = 0;
+        reminderSound = setInterval(() => {
+          if (i++ >= 10) { clearInterval(reminderSound); reminderSound = null; return; }
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.value = i % 2 ? 740 : 880;
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.26);
+        }, 390);
+      } catch (err) { console.warn('Som indisponível:', err); }
+    }
+    function showNextReminder() {
+      if (reminderAlert.classList.contains('show') || !reminderQueue.length) return;
+      const r = reminderQueue.shift();
+      document.getElementById('reminder-alert-title').textContent = '⏰ ' + r.title + '\n' + new Date(r.when).toLocaleString('pt-BR');
+      document.getElementById('reminder-alert-description').textContent = r.description || '';
+      reminderAlert.classList.add('show');
+      if (r.kind === 'alarm') playReminderTone();
+    }
+    document.getElementById('reminder-dismiss').addEventListener('click', () => {
+      reminderAlert.classList.remove('show');
+      if (reminderSound) { clearInterval(reminderSound); reminderSound = null; }
+      showNextReminder();
+    });
+    function checkReminders() {
+      const now = Date.now();
+      const due = reminders.filter(r => !r.fired && r.when <= now);
+      if (!due.length) return;
+      const previous = reminders.map(r => ({ ...r }));
+      due.forEach(r => { r.fired = true; });
+      if (!persistReminders()) { reminders = previous; return; }
+      due.forEach(r => {
+        if (r.kind === 'notification' && 'Notification' in window && Notification.permission === 'granted' && document.hidden) {
+          try { new Notification('⏰ ' + r.title, { body: r.description || new Date(r.when).toLocaleString('pt-BR'), tag: r.id }); }
+          catch (err) { console.warn('Notificação indisponível:', err); }
+        }
+        reminderQueue.push(r);
+      });
+      renderReminders();
+      showNextReminder();
+    }
+    setInterval(checkReminders, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+    window.addEventListener('focus', checkReminders);
+    renderReminders();
+    checkReminders();
+
+    /* ===== RDO - RELATÓRIO DIÁRIO DE OBRA (VÁRIOS POR DIA) ===== */
+    let rdoStoreKey = getRdoStorageKey();
+    const rdoConfigKey = 'agenda_gsm_rdo_config_v1';
+    let rdoData = {};
+    let rdoActive = {};
+    let rdoConfig = { obra: '', endereco: '', contrato: '', art: '', contratante: '', contratada: '', rt: '', inicio: '', previsao: '' };
+
+    function newRdoId() {
+      return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function normalizeRdoStore(raw) {
+      const out = {};
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+      Object.keys(raw).forEach(key => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+        const value = raw[key];
+        if (Array.isArray(value)) {
+          const list = value.filter(r => r && typeof r === 'object' && !Array.isArray(r))
+            .map(r => Object.assign({}, r, { id: typeof r.id === 'string' ? r.id : newRdoId() }));
+          if (list.length) out[key] = list;
+        } else if (value && typeof value === 'object') {
+          out[key] = [Object.assign({ id: newRdoId() }, value)];
+        }
+      });
+      return out;
+    }
+
+    try {
+      rdoData = normalizeRdoStore(JSON.parse(localStorage.getItem(rdoStoreKey) || '{}'));
+    } catch (err) { console.warn('RDO ilegível:', err); }
+    try {
+      const loadedCfg = JSON.parse(localStorage.getItem(rdoConfigKey) || '{}');
+      if (loadedCfg && typeof loadedCfg === 'object') rdoConfig = Object.assign(rdoConfig, loadedCfg);
+    } catch (err) { console.warn('Config do RDO ilegível:', err); }
+
+    const rdoDefs = [
+      { sec: 'Identificação da frente de serviço' },
+      { k: 'obra', label: 'Obra / frente de serviço', type: 'text', full: true, ph: 'Ex.: Residencial Aurora — bloco B' },
+      { k: 'turno', label: 'Turno', type: 'select', opts: ['Manhã', 'Tarde', 'Noite', 'Integral'] },
+      { k: 'horario', label: 'Horário de trabalho', type: 'text', ph: '07:00 às 17:00' },
+      { k: 'responsavel', label: 'Responsável pelo preenchimento', type: 'text', ph: 'Nome / função' },
+      { k: 'clima_manha', label: 'Clima — manhã', type: 'select', opts: ['Bom', 'Nublado', 'Chuvoso', 'Impraticável'] },
+      { k: 'clima_tarde', label: 'Clima — tarde', type: 'select', opts: ['Bom', 'Nublado', 'Chuvoso', 'Impraticável'] },
+      { k: 'clima_noite', label: 'Clima — noite', type: 'select', opts: ['Bom', 'Nublado', 'Chuvoso', 'Impraticável'] },
+      { k: 'chuva', label: 'Chuva acumulada', type: 'text', ph: '12 mm' },
+      { k: 'canteiro', label: 'Condição do canteiro', type: 'select', opts: ['Seco', 'Úmido', 'Alagado', 'Impraticável'] },
+      { k: 'frentes', label: 'Frentes afetadas pelo clima', type: 'text', ph: 'Fachada, terraplenagem...' },
+      { sec: 'Efetivo (função — quantidade, uma por linha)' },
+      { k: 'efetivo', label: 'Equipe própria', type: 'area', full: true, ph: 'Pedreiro — 4\nServente — 3\nMestre de obras — 1' },
+      { k: 'terceiros', label: 'Empreiteiras / terceiros', type: 'area', full: true, ph: 'Elétrica Alfa — 2' },
+      { k: 'efetivo_total', label: 'Total de pessoas no dia', type: 'number' },
+      { sec: 'Serviços, materiais e equipamentos' },
+      { k: 'servicos', label: 'Serviços executados (local — serviço — quantidade/situação)', type: 'area', full: true, ph: 'Pav. 2 — alvenaria bloco cerâmico — 45 m² — concluído' },
+      { k: 'materiais', label: 'Materiais recebidos (material — NF — quantidade)', type: 'area', full: true },
+      { k: 'equipamentos', label: 'Equipamentos em uso (equipamento — qtd — situação)', type: 'area', full: true },
+      { sec: 'Ocorrências, segurança e visitas' },
+      { k: 'ocorrencias', label: 'Ocorrências e paralisações', type: 'area', full: true },
+      { k: 'seguranca', label: 'Segurança (DDS, EPI, acidentes)', type: 'area', full: true },
+      { k: 'visitas', label: 'Visitas e orientações recebidas', type: 'area', full: true },
+      { sec: 'Fechamento' },
+      { k: 'previsao', label: 'Previsão para o próximo dia', type: 'area', full: true },
+      { k: 'observacoes', label: 'Observações gerais', type: 'area', full: true }
+    ];
+
+    function rdoKeyFor(day) {
+      const content = document.querySelector('#day-' + day + ' .day-content');
+      return content ? content.dataset.dateKey : null;
+    }
+    function rdoList(key, createNew) {
+      if (!key) return [];
+      if (!Array.isArray(rdoData[key])) rdoData[key] = [];
+      if (!rdoData[key].length && createNew) {
+        rdoData[key].push({ id: newRdoId(), obra: rdoConfig.obra || '' });
+      }
+      return rdoData[key];
+    }
+    function rdoCurrent(key) {
+      const list = rdoList(key, true);
+      let rec = list.find(r => r.id === rdoActive[key]);
+      if (!rec) { rec = list[0]; rdoActive[key] = rec.id; }
+      return rec;
+    }
+    function persistRdo() {
+      try { localStorage.setItem(rdoStoreKey, JSON.stringify(rdoData)); scheduleCloudSync(); return true; }
+      catch (err) { alert('Não foi possível salvar o RDO: armazenamento cheio.'); return false; }
+    }
+    function persistRdoConfig() {
+      try { localStorage.setItem(rdoConfigKey, JSON.stringify(rdoConfig)); return true; }
+      catch (err) { alert('Não foi possível salvar os dados da obra.'); return false; }
+    }
+    function rdoHasData(rec) {
+      return !!rec && rdoDefs.some(def => def.k && String(rec[def.k] || '').trim() !== '');
+    }
+    function rdoNumberOf(key, id) {
+      const ordered = [];
+      Object.keys(rdoData).sort().forEach(k => {
+        (rdoData[k] || []).forEach(r => { if (rdoHasData(r)) ordered.push(k + '|' + r.id); });
+      });
+      const pos = ordered.indexOf(key + '|' + id);
+      return String((pos >= 0 ? pos : ordered.length) + 1).padStart(4, '0');
+    }
+    function rdoVal(rec, key) {
+      const value = rec ? rec[key] : '';
+      return value === undefined || value === null || String(value).trim() === '' ? '—' : String(value).trim();
+    }
+
+    let rdoSaveTimer = null;
+    function scheduleRdoSave(day) {
+      const status = document.getElementById('rdo-status-' + day);
+      if (status) status.textContent = 'Salvando...';
+      clearTimeout(rdoSaveTimer);
+      rdoSaveTimer = setTimeout(() => {
+        persistRdo();
+        if (status) status.textContent = 'Salvo ✓ ' + new Date().toLocaleTimeString('pt-BR');
+        const box = document.getElementById('day-' + day);
+        if (box && box.classList.contains('rdo-mode')) {
+          const chip = box.querySelector('.rdo-chip.active');
+          const key = rdoKeyFor(day);
+          if (chip && key) {
+            const list = rdoData[key] || [];
+            const index = list.findIndex(r => r.id === rdoActive[key]);
+            const rec = list[index];
+            chip.textContent = 'RDO ' + (index + 1) + (rec && rec.obra ? ' · ' + rec.obra : '');
+          }
+        }
+      }, 500);
+    }
+
+    function addRdo(day) {
+      const key = rdoKeyFor(day);
+      if (!key) return;
+      const list = rdoList(key, false);
+      const rec = { id: newRdoId(), obra: rdoConfig.obra || ((list[0] && list[0].obra) || '') };
+      list.push(rec);
+      rdoActive[key] = rec.id;
+      persistRdo();
+      setDayTab(day, 'rdo');
+      const panel = document.querySelector('#day-' + day + ' .rdo-panel');
+      if (panel) panel.scrollTop = 0;
+      const field = document.querySelector('#rdo-' + day + '-obra');
+      if (field) field.focus();
+    }
+
+    function deleteRdo(day, id) {
+      const key = rdoKeyFor(day);
+      if (!key) return;
+      const list = rdoData[key] || [];
+      const index = list.findIndex(r => r.id === id);
+      if (index < 0) return;
+      const label = 'RDO ' + (index + 1) + (list[index].obra ? ' (' + list[index].obra + ')' : '');
+      if (!confirm('Excluir o ' + label + ' deste dia?')) return;
+      list.splice(index, 1);
+      if (!list.length) delete rdoData[key];
+      delete rdoActive[key];
+      persistRdo();
+      renderRdo(day);
+    }
+
+    function renderRdo(day) {
+      const box = document.getElementById('day-' + day);
+      if (!box) return;
+      const panel = box.querySelector('.rdo-panel');
+      const key = rdoKeyFor(day);
+      if (!panel || !key) return;
+      const list = rdoList(key, true);
+      const rec = rdoCurrent(key);
+      const date = new Date(key + 'T12:00:00');
+
+      let chips = '<div class="rdo-tabs">';
+      list.forEach((r, i) => {
+        chips += '<button type="button" class="rdo-chip' + (r.id === rec.id ? ' active' : '') + '" data-rdo-id="' + r.id + '" title="Abrir este RDO">RDO ' + (i + 1) + (r.obra ? ' · ' + escapeHtml(r.obra) : '') + '</button>';
+      });
+      chips += '<button type="button" class="rdo-chip add" data-rdo-add="1" title="Acrescentar outro RDO neste dia">＋</button></div>';
+
+      let html = '<div class="rdo-head"><div>' +
+        '<div class="rdo-title">📋 RDO — ' + date.toLocaleDateString('pt-BR') +
+        ' <span class="rdo-sub">' + date.toLocaleDateString('pt-BR', { weekday: 'long' }) + ' · nº ' + rdoNumberOf(key, rec.id) + '</span></div>' +
+        '<div class="rdo-sub" id="rdo-status-' + day + '">' + list.length + ' RDO(s) neste dia · salvamento automático</div></div>' +
+        '<div class="rdo-actions">' +
+        '<button type="button" class="rdo-btn" data-report="dia">📄 Diário</button>' +
+        '<button type="button" class="rdo-btn" data-report="semana">📅 Semanal</button>' +
+        '<button type="button" class="rdo-btn" data-report="mes">🗓️ Mensal</button>' +
+        '<button type="button" class="rdo-btn ghost" data-rdo-config="1">⚙️ Dados da obra</button>' +
+        '<button type="button" class="rdo-btn danger" data-rdo-del="' + rec.id + '">🗑 Excluir</button>' +
+        '</div></div>' + chips + '<div class="rdo-grid">';
+
+      rdoDefs.forEach(def => {
+        if (def.sec) {
+          html += '<div class="rdo-sec">' + escapeHtml(def.sec) + '</div>';
+          return;
+        }
+        const id = 'rdo-' + day + '-' + def.k;
+        const value = rec[def.k] ? String(rec[def.k]) : '';
+        html += '<div class="rdo-field' + (def.full ? ' full' : '') + '"><label for="' + id + '">' + escapeHtml(def.label) + '</label>';
+        if (def.type === 'area') {
+          html += '<textarea id="' + id + '" data-k="' + def.k + '" rows="2" placeholder="' + escapeHtml(def.ph || '') + '">' + escapeHtml(value) + '</textarea>';
+        } else if (def.type === 'select') {
+          html += '<select id="' + id + '" data-k="' + def.k + '"><option value="">—</option>' +
+            def.opts.map(opt => '<option value="' + opt + '"' + (value === opt ? ' selected' : '') + '>' + opt + '</option>').join('') +
+            '</select>';
+        } else {
+          html += '<input id="' + id + '" data-k="' + def.k + '" type="' + (def.type === 'number' ? 'number' : 'text') +
+            '" value="' + escapeHtml(value) + '"' + (def.ph ? ' placeholder="' + escapeHtml(def.ph) + '"' : '') + '>';
+        }
+        html += '</div>';
+      });
+      html += '</div>';
+      panel.innerHTML = html;
+
+      panel.querySelectorAll('[data-k]').forEach(input => {
+        const handler = () => { rec[input.dataset.k] = input.value; scheduleRdoSave(day); };
+        input.addEventListener('input', handler);
+        input.addEventListener('change', handler);
+      });
+      panel.querySelectorAll('[data-report]').forEach(btn => {
+        btn.addEventListener('click', () => gerarRelatorio(btn.dataset.report, day));
+      });
+      panel.querySelectorAll('[data-rdo-config]').forEach(btn => btn.addEventListener('click', openRdoConfig));
+      panel.querySelectorAll('[data-rdo-del]').forEach(btn => btn.addEventListener('click', () => deleteRdo(day, btn.dataset.rdoDel)));
+      panel.querySelectorAll('[data-rdo-add]').forEach(btn => btn.addEventListener('click', () => addRdo(day)));
+      panel.querySelectorAll('[data-rdo-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          rdoActive[key] = btn.dataset.rdoId;
+          renderRdo(day);
+        });
+      });
+    }
+
+    function setupDayTabs() {
+      document.querySelectorAll('.day-box').forEach(box => {
+        const day = Number(box.dataset.day);
+        const actions = box.querySelector('.header-actions');
+        if (!actions || actions.querySelector('.day-tab')) return;
+        const printBtn = actions.querySelector('.btn-print-day');
+        const tabAgenda = document.createElement('button');
+        tabAgenda.type = 'button';
+        tabAgenda.className = 'day-tab active';
+        tabAgenda.dataset.tab = 'agenda';
+        tabAgenda.title = 'Folha de anotações da agenda';
+        tabAgenda.textContent = '📓 Agenda';
+        const tabRdo = document.createElement('button');
+        tabRdo.type = 'button';
+        tabRdo.className = 'day-tab';
+        tabRdo.dataset.tab = 'rdo';
+        tabRdo.title = 'Relatório diário de obra';
+        tabRdo.textContent = '📋 RDO';
+        const tabAdd = document.createElement('button');
+        tabAdd.type = 'button';
+        tabAdd.className = 'day-tab add';
+        tabAdd.title = 'Acrescentar outro RDO neste dia';
+        tabAdd.textContent = '＋';
+        actions.insertBefore(tabAdd, printBtn);
+        actions.insertBefore(tabRdo, tabAdd);
+        actions.insertBefore(tabAgenda, tabRdo);
+        tabAgenda.addEventListener('click', () => setDayTab(day, 'agenda'));
+        tabRdo.addEventListener('click', () => {
+          const key = rdoKeyFor(day);
+          if (key) { rdoList(key, true); rdoCurrent(key); }
+          setDayTab(day, 'rdo');
+        });
+        tabAdd.addEventListener('click', () => addRdo(day));
+
+        const panel = document.createElement('div');
+        panel.className = 'rdo-panel';
+        panel.dataset.day = day;
+        box.appendChild(panel);
+      });
+    }
+
+    function setDayTab(day, tab) {
+      const box = document.getElementById('day-' + day);
+      if (!box) return;
+      box.classList.toggle('rdo-mode', tab === 'rdo');
+      box.querySelectorAll('.day-tab').forEach(btn => {
+        if (btn.dataset.tab) btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'rdo') renderRdo(day);
+    }
+
+    function refreshRdoPanels() {
+      document.querySelectorAll('.day-box.rdo-mode').forEach(box => renderRdo(Number(box.dataset.day)));
+    }
+
+    function openRdoConfig() {
+      document.getElementById('rc-obra').value = rdoConfig.obra || '';
+      document.getElementById('rc-endereco').value = rdoConfig.endereco || '';
+      document.getElementById('rc-contrato').value = rdoConfig.contrato || '';
+      document.getElementById('rc-art').value = rdoConfig.art || '';
+      document.getElementById('rc-contratante').value = rdoConfig.contratante || '';
+      document.getElementById('rc-contratada').value = rdoConfig.contratada || '';
+      document.getElementById('rc-rt').value = rdoConfig.rt || '';
+      document.getElementById('rc-inicio').value = rdoConfig.inicio || '';
+      document.getElementById('rc-previsao').value = rdoConfig.previsao || '';
+      document.getElementById('rdo-config-modal').classList.add('show');
+    }
+
+    document.getElementById('rdo-config-close').addEventListener('click', () => {
+      document.getElementById('rdo-config-modal').classList.remove('show');
+    });
+
+    document.getElementById('rdo-config-save').addEventListener('click', () => {
+      rdoConfig = {
+        obra: document.getElementById('rc-obra').value.trim(),
+        endereco: document.getElementById('rc-endereco').value.trim(),
+        contrato: document.getElementById('rc-contrato').value.trim(),
+        art: document.getElementById('rc-art').value.trim(),
+        contratante: document.getElementById('rc-contratante').value.trim(),
+        contratada: document.getElementById('rc-contratada').value.trim(),
+        rt: document.getElementById('rc-rt').value.trim(),
+        inicio: document.getElementById('rc-inicio').value,
+        previsao: document.getElementById('rc-previsao').value
+      };
+      persistRdoConfig();
+      document.getElementById('rdo-config-modal').classList.remove('show');
+    });
+
+    function repMetaTable(rows) {
+      return '<table class="rep-meta">' + rows.map(row =>
+        '<tr><td class="k">' + escapeHtml(row[0]) + '</td><td>' + escapeHtml(row[1] && String(row[1]).trim() ? row[1] : '—') + '</td></tr>'
+      ).join('') + '</table>';
+    }
+    function repSection(title, inner) { return '<h2>' + escapeHtml(title) + '</h2>' + inner; }
+    function repBlock(text) { return '<div class="rep-block">' + escapeHtml(text && String(text).trim() ? text : '—') + '</div>'; }
+    function repSignatures() {
+      return '<div class="rep-sign"><div>' + escapeHtml(rdoConfig.rt || 'Responsável técnico') + '<br>Responsável técnico / contratada</div>' +
+        '<div>' + escapeHtml(rdoConfig.contratante || 'Contratante') + '<br>Contratante / fiscalização</div></div>' +
+        '<div class="rep-foot">Emitido em ' + new Date().toLocaleString('pt-BR') + (sbSession.user_email ? ' · Colaborador: ' + escapeHtml(sbSession.user_email) : '') + ' · Agenda GSM · RDO</div>';
+    }
+    function repIdentity(extraRows) {
+      const colabRow = sbSession.user_email ? [['Colaborador autenticado', sbSession.user_email]] : [];
+      return repMetaTable(colabRow.concat([
+        ['Obra / empreendimento', rdoConfig.obra],
+        ['Endereço', rdoConfig.endereco],
+        ['Contrato', rdoConfig.contrato],
+        ['ART / RRT', rdoConfig.art],
+        ['Contratante', rdoConfig.contratante],
+        ['Contratada', rdoConfig.contratada],
+        ['Responsável técnico', rdoConfig.rt],
+        ['Início / previsão', (rdoConfig.inicio ? rdoConfig.inicio.split('-').reverse().join('/') : '—') + ' a ' + (rdoConfig.previsao ? rdoConfig.previsao.split('-').reverse().join('/') : '—')]
+      ]).concat(extraRows || []));
+    }
+
+    function repDiarioHtml(key) {
+      const date = new Date(key + 'T12:00:00');
+      let list = (rdoData[key] || []).slice();
+      if (!list.length) list = [{ id: 'vazio', obra: '' }];
+      let html = '<h1>Relatório Diário de Obra</h1><div class="rep-id">' + date.toLocaleDateString('pt-BR') + ' — ' +
+        date.toLocaleDateString('pt-BR', { weekday: 'long' }) + ' · ' + list.length + ' RDO(s) no dia</div>';
+
+      list.forEach(rec => {
+        html += '<div class="rep-day">';
+        html += '<h2>RDO nº ' + rdoNumberOf(key, rec.id) + (rec.obra ? ' — ' + escapeHtml(rec.obra) : '') + '</h2>';
+        html += repIdentity([
+          ['Obra / frente', rdoVal(rec, 'obra')],
+          ['Turno', rdoVal(rec, 'turno')],
+          ['Horário de trabalho', rdoVal(rec, 'horario')],
+          ['Responsável pelo preenchimento', rdoVal(rec, 'responsavel')]
+        ]);
+        html += repSection('1. Clima e condições do canteiro',
+          repBlock('Manhã: ' + rdoVal(rec, 'clima_manha') + '   |   Tarde: ' + rdoVal(rec, 'clima_tarde') + '   |   Noite: ' + rdoVal(rec, 'clima_noite') +
+            '\nChuva acumulada: ' + rdoVal(rec, 'chuva') + '   |   Canteiro: ' + rdoVal(rec, 'canteiro') +
+            '\nFrentes afetadas: ' + rdoVal(rec, 'frentes')));
+        html += repSection('2. Efetivo',
+          repBlock('Equipe própria:\n' + rdoVal(rec, 'efetivo') + '\n\nTerceiros:\n' + rdoVal(rec, 'terceiros') + '\n\nTotal de pessoas: ' + rdoVal(rec, 'efetivo_total')));
+        html += repSection('3. Serviços executados', repBlock(rdoVal(rec, 'servicos')));
+        html += repSection('4. Materiais recebidos', repBlock(rdoVal(rec, 'materiais')));
+        html += repSection('5. Equipamentos', repBlock(rdoVal(rec, 'equipamentos')));
+        html += repSection('6. Ocorrências e paralisações', repBlock(rdoVal(rec, 'ocorrencias')));
+        html += repSection('7. Segurança e visitas',
+          repBlock('Segurança:\n' + rdoVal(rec, 'seguranca') + '\n\nVisitas e orientações:\n' + rdoVal(rec, 'visitas')));
+        html += repSection('8. Previsão para o próximo dia', repBlock(rdoVal(rec, 'previsao')));
+        html += repSection('9. Observações gerais', repBlock(rdoVal(rec, 'observacoes')));
+        html += repSignatures();
+        html += '</div>';
+      });
+      return html;
+    }
+
+    function repPeriodoHtml(kind, keys, inicio, fim) {
+      const titulo = kind === 'semana' ? 'Relatório Semanal de Obra' : 'Relatório Mensal de Obra';
+      const fmt = d => d.toLocaleDateString('pt-BR');
+      let registros = 0, diasComRegistro = 0, diasChuva = 0, somaEfetivo = 0, comEfetivo = 0;
+      let linhas = '';
+      const ocorrencias = [];
+
+      keys.forEach(key => {
+        const list = rdoData[key] || [];
+        const dia = fmt(new Date(key + 'T12:00:00'));
+        if (!list.length) {
+          linhas += '<tr><td>' + dia + '</td><td>—</td><td colspan="4"><i>sem registro</i></td></tr>';
+          return;
+        }
+        diasComRegistro++;
+        let choveu = false;
+        list.forEach(rec => {
+          registros++;
+          const clima = [rdoVal(rec, 'clima_manha'), rdoVal(rec, 'clima_tarde'), rdoVal(rec, 'clima_noite')];
+          if (clima.join(' ').toLowerCase().indexOf('chuv') >= 0) choveu = true;
+          const efetivo = Number(String(rec.efetivo_total || '').replace(',', '.'));
+          if (Number.isFinite(efetivo) && efetivo > 0) { somaEfetivo += efetivo; comEfetivo++; }
+          const resumo = (txt, n) => {
+            const t = String(txt || '').replace(/\s+/g, ' ').trim();
+            return t.length > n ? t.slice(0, n) + '…' : (t || '—');
+          };
+          linhas += '<tr><td>' + dia + '</td><td>' + escapeHtml(rdoVal(rec, 'obra')) + '</td><td>' + clima.join(' / ') + '</td><td>' +
+            rdoVal(rec, 'efetivo_total') + '</td><td>' + escapeHtml(resumo(rec.servicos, 190)) + '</td><td>' +
+            escapeHtml(resumo(rec.ocorrencias, 130)) + '</td></tr>';
+          if (String(rec.ocorrencias || '').trim()) {
+            ocorrencias.push(dia + (rec.obra ? ' (' + rec.obra + ')' : '') + ' — ' + String(rec.ocorrencias).trim());
+          }
+        });
+        if (choveu) diasChuva++;
+      });
+
+      let html = '<h1>' + titulo + '</h1><div class="rep-id">Período: ' + fmt(inicio) + ' a ' + fmt(fim) + ' · ' + registros + ' RDO(s)</div>';
+      html += repIdentity([['Período', fmt(inicio) + ' a ' + fmt(fim)]]);
+      html += repSection('Resumo do período',
+        repBlock('RDOs emitidos: ' + registros + ' em ' + diasComRegistro + ' dia(s) de ' + keys.length +
+          '\nDias com chuva: ' + diasChuva +
+          '\nEfetivo médio por RDO: ' + (comEfetivo ? (somaEfetivo / comEfetivo).toFixed(1) + ' pessoas' : '—')));
+      html += repSection('Registros por dia',
+        '<table class="rep-table"><thead><tr><th>Data</th><th>Obra / frente</th><th>Clima M / T / N</th><th>Efetivo</th><th>Serviços executados</th><th>Ocorrências</th></tr></thead><tbody>' + linhas + '</tbody></table>');
+      html += repSection('Ocorrências do período', repBlock(ocorrencias.length ? ocorrencias.join('\n\n') : '—'));
+      html += repSignatures();
+      return html;
+    }
+
+    function gerarRelatorio(kind, day) {
+      const key = rdoKeyFor(day);
+      if (!key) return;
+      const base = new Date(key + 'T12:00:00');
+      const sheet = document.getElementById('report-sheet');
+      let html = '';
+
+      if (kind === 'dia') {
+        html = repDiarioHtml(key);
+      } else if (kind === 'semana') {
+        const monday = getMonday(base);
+        const keys = [];
+        for (let i = 0; i < 7; i++) keys.push(formatDateKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)));
+        const fim = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+        html = repPeriodoHtml('semana', keys, monday, fim);
+      } else {
+        const inicio = new Date(base.getFullYear(), base.getMonth(), 1);
+        const fim = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+        const keys = [];
+        for (let d = 1; d <= fim.getDate(); d++) keys.push(formatDateKey(new Date(base.getFullYear(), base.getMonth(), d)));
+        html = repPeriodoHtml('mes', keys, inicio, fim);
+      }
+
+      sheet.innerHTML = html;
+      setPrintPage('A4 portrait', '12mm');
+      document.body.classList.add('print-report');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => document.body.classList.remove('print-report'), 800);
+      }, 150);
+    }
+
+    const renderWeekOriginal = renderWeek;
+    renderWeek = function () {
+      renderWeekOriginal();
+      setupDayTabs();
+      refreshRdoPanels();
+      updateHeaderHeightVariable();
+    };
+    setupDayTabs();
+
+
+    /* ===== SUPABASE AUTH & SINCRONIZAÇÃO ISOLADA POR COLABORADOR ===== */
+    const sbModal = document.getElementById('supabase-modal');
+    const sbEmailInput = document.getElementById('sb-email');
+    const sbPassInput = document.getElementById('sb-pass');
+    const sbUrlInput = document.getElementById('sb-url');
+    const sbKeyInput = document.getElementById('sb-key');
+    const sbTableInput = document.getElementById('sb-table');
+    const sbStatusEl = document.getElementById('sb-status');
+    const sbLogoutBtn = document.getElementById('sb-logout');
+    const headerUserEmail = document.getElementById('header-user-email');
+    const headerSyncStatus = document.getElementById('header-sync-status');
+
+    function saveSbSession() {
+      localStorage.setItem(sbConfigKey, JSON.stringify(sbSession));
+    }
+
+    function setSyncBadge(state, text) {
+      headerSyncStatus.className = 'sync-badge ' + state;
+      headerSyncStatus.textContent = text;
+    }
+
+    function updateAuthUI() {
+      if (sbSession.user_id && sbSession.user_email) {
+        headerUserEmail.textContent = sbSession.user_email;
+        headerUserEmail.title = 'Colaborador: ' + sbSession.user_email;
+        sbLogoutBtn.style.display = 'inline-block';
+        setSyncBadge('online', '● Nuvem');
+      } else {
+        headerUserEmail.textContent = '';
+        sbLogoutBtn.style.display = 'none';
+        setSyncBadge('offline', '● Local');
+      }
+      updateHeaderHeightVariable();
+    }
+
+    function reloadIsolatedStores() {
+      reminderStoreKey = getReminderStorageKey();
+      rdoStoreKey = getRdoStorageKey();
+      agendaData = JSON.parse(localStorage.getItem(getAgendaStorageKey()) || '{}');
+      standaloneNotes = JSON.parse(localStorage.getItem(getNotesStorageKey()) || '[]');
+      recurringHistory = JSON.parse(localStorage.getItem(getRecHistoryStorageKey()) || '[]');
+      try {
+        rdoData = normalizeRdoStore(JSON.parse(localStorage.getItem(rdoStoreKey) || '{}'));
+      } catch (e) { rdoData = {}; }
+      try {
+        const savedRem = JSON.parse(localStorage.getItem(reminderStoreKey) || '[]');
+        reminders = Array.isArray(savedRem) ? savedRem : [];
+      } catch (e) { reminders = []; }
+      undoStack.length = 0;
+      redoStack.length = 0;
+      renderWeek();
+      renderReminders();
+      renderNotesGrid();
+      recordState();
+    }
+
+    function applyAuthPayload(payload, url, key, table) {
+      const user = payload.user || payload;
+      const accessToken = payload.access_token || (payload.session && payload.session.access_token) || null;
+      const refreshToken = payload.refresh_token || (payload.session && payload.session.refresh_token) || null;
+      const expiresIn = payload.expires_in || (payload.session && payload.session.expires_in) || 3600;
+      sbSession = {
+        url: url.replace(/\/$/, ''),
+        key: key,
+        table: table || 'agenda_registros',
+        user_id: user.id || null,
+        user_email: user.email || sbEmailInput.value.trim(),
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_at: Date.now() + (expiresIn - 60) * 1000
+      };
+      saveSbSession();
+      reloadIsolatedStores();
+      updateAuthUI();
+    }
+
+    async function refreshSupabaseToken() {
+      if (!sbSession.url || !sbSession.key || !sbSession.refresh_token) return false;
+      try {
+        const res = await fetch(sbSession.url + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': sbSession.key },
+          body: JSON.stringify({ refresh_token: sbSession.refresh_token })
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (data && data.access_token) {
+          applyAuthPayload(data, sbSession.url, sbSession.key, sbSession.table);
+          return true;
+        }
+      } catch (err) {
+        console.warn('Falha ao renovar sessão:', err);
+      }
+      return false;
+    }
+
+    async function ensureValidSession() {
+      if (!sbSession.access_token || !sbSession.user_id) return false;
+      if (Date.now() >= (sbSession.expires_at || 0)) {
+        return await refreshSupabaseToken();
+      }
+      return true;
+    }
+
+    async function pullFromSupabase() {
+      if (!(await ensureValidSession())) return;
+      setSyncBadge('syncing', '↻ Sincronizando...');
+      try {
+        const endpoint = sbSession.url + '/rest/v1/' + encodeURIComponent(sbSession.table) +
+          '?user_id=eq.' + encodeURIComponent(sbSession.user_id) + '&select=date_key,content,rdo_data';
+        const res = await fetch(endpoint, {
+          headers: {
+            'apikey': sbSession.key,
+            'Authorization': 'Bearer ' + sbSession.access_token
+          }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          rows.forEach(row => {
+            if (row.date_key && typeof row.content === 'string') {
+              agendaData[row.date_key] = row.content;
+            }
+            if (row.date_key && Array.isArray(row.rdo_data) && row.rdo_data.length) {
+              rdoData[row.date_key] = row.rdo_data;
+            }
+          });
+          localStorage.setItem(getAgendaStorageKey(), JSON.stringify(agendaData));
+          localStorage.setItem(rdoStoreKey, JSON.stringify(rdoData));
+          renderWeek();
+        }
+        setSyncBadge('online', '● Nuvem');
+      } catch (err) {
+        console.warn('Sincronização pull falhou (modo offline):', err);
+        setSyncBadge('offline', '● Offline');
+      }
+    }
+
+    let cloudSyncTimer = null;
+    function scheduleCloudSync() {
+      if (!sbSession.user_id || !sbSession.url || !sbSession.key) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(pushToSupabase, 1500);
+    }
+
+    async function pushToSupabase() {
+      if (!(await ensureValidSession())) return;
+      setSyncBadge('syncing', '↻ Salvando...');
+      try {
+        const allKeys = new Set([...Object.keys(agendaData), ...Object.keys(rdoData)]);
+        const payload = Array.from(allKeys).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).map(dateKey => ({
+          user_id: sbSession.user_id,
+          user_email: sbSession.user_email,
+          date_key: dateKey,
+          content: agendaData[dateKey] || '',
+          rdo_data: rdoData[dateKey] || [],
+          updated_at: new Date().toISOString()
+        }));
+        if (!payload.length) {
+          setSyncBadge('online', '● Nuvem');
+          return;
+        }
+        const endpoint = sbSession.url + '/rest/v1/' + encodeURIComponent(sbSession.table) + '?on_conflict=user_id,date_key';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': sbSession.key,
+            'Authorization': 'Bearer ' + sbSession.access_token,
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSyncBadge('online', '● Nuvem');
+      } catch (err) {
+        console.warn('Sincronização push falhou (salvo localmente):', err);
+        setSyncBadge('offline', '● Offline');
+      }
+    }
+
+    async function handleSupabaseAuth(mode) {
+      const email = sbEmailInput.value.trim();
+      const password = sbPassInput.value;
+      const url = sbUrlInput.value.trim().replace(/\/$/, '');
+      const key = sbKeyInput.value.trim();
+      const table = sbTableInput.value.trim() || 'agenda_registros';
+
+      sbStatusEl.className = 'sb-status';
+      if (!email || !password) {
+        sbStatusEl.className = 'sb-status err';
+        sbStatusEl.textContent = 'Informe e-mail e senha.';
+        return;
+      }
+      if (!url || !key) {
+        sbStatusEl.className = 'sb-status err';
+        sbStatusEl.textContent = 'Abra "Servidor Supabase" e preencha Project URL e Anon Key.';
+        document.getElementById('sb-expand-content').classList.add('show');
+        return;
+      }
+
+      sbStatusEl.textContent = mode === 'signup' ? 'Cadastrando colaborador...' : 'Autenticando...';
+      const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+
+      try {
+        const res = await fetch(url + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': key },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error || data.error_description) {
+          throw new Error(data.error_description || data.msg || data.error || 'Falha na autenticação');
+        }
+        applyAuthPayload(data, url, key, table);
+        sbStatusEl.className = 'sb-status ok';
+        sbStatusEl.textContent = mode === 'signup'
+          ? 'Cadastro realizado! Sessão ativa.'
+          : 'Autenticado como ' + sbSession.user_email;
+        await pullFromSupabase();
+        setTimeout(() => sbModal.classList.remove('show'), 800);
+      } catch (err) {
+        sbStatusEl.className = 'sb-status err';
+        sbStatusEl.textContent = 'Erro: ' + err.message;
+      }
+    }
+
+    document.getElementById('btn-config-supabase').addEventListener('click', () => {
+      sbEmailInput.value = sbSession.user_email || '';
+      sbPassInput.value = '';
+      sbUrlInput.value = sbSession.url || '';
+      sbKeyInput.value = sbSession.key || '';
+      sbTableInput.value = sbSession.table || 'agenda_registros';
+      sbStatusEl.textContent = '';
+      sbModal.classList.add('show');
+    });
+
+    document.getElementById('sb-close').addEventListener('click', () => sbModal.classList.remove('show'));
+
+    document.getElementById('sb-toggle-pass').addEventListener('click', () => {
+      sbPassInput.type = sbPassInput.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('sb-expand-toggle').addEventListener('click', () => {
+      const content = document.getElementById('sb-expand-content');
+      const arrow = document.getElementById('sb-expand-arrow');
+      const open = content.classList.toggle('show');
+      arrow.textContent = open ? '▲' : '▼';
+    });
+
+    document.getElementById('sb-login').addEventListener('click', () => handleSupabaseAuth('login'));
+    document.getElementById('sb-signup').addEventListener('click', () => handleSupabaseAuth('signup'));
+
+    document.getElementById('sb-logout').addEventListener('click', () => {
+      sbSession = {
+        url: sbSession.url,
+        key: sbSession.key,
+        table: sbSession.table,
+        user_id: null,
+        user_email: '',
+        access_token: null,
+        refresh_token: null,
+        expires_at: 0
+      };
+      saveSbSession();
+      reloadIsolatedStores();
+      updateAuthUI();
+      sbStatusEl.className = 'sb-status ok';
+      sbStatusEl.textContent = 'Sessão encerrada.';
+    });
+
+    setInterval(() => {
+      if (sbSession.refresh_token && Date.now() >= (sbSession.expires_at || 0) - 120000) {
+        refreshSupabaseToken();
+      }
+    }, 60000);
+
+    // Inicializa o dia atual da semana (0=Segunda, ..., 6=Domingo)
+    let initialDay = currentDate.getDay();
+    currentActiveDay = initialDay === 0 ? 6 : initialDay - 1;
+
+    applyTheme();
+    updateAuthUI();
+    renderWeek();
+    updateAutoBadge();
+    updateHeaderHeightVariable();
+    recordState();
+    if (sbSession.user_id) {
+      pullFromSupabase();
+    }
+  </script>
+</body>
+</html>
