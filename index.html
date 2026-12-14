@@ -85,33 +85,59 @@
       box-shadow: 0 4px 10px rgba(0,0,0,0.3);
     }
 
-    .top-bar {
+    .brand-bar {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      color: #ffffff;
+      flex-shrink: 0;
+      gap: 6px;
+      background: linear-gradient(135deg, #ff5e00 0%, #ff7300 100%);
+      border: 1px solid #d94e00;
+      border-radius: 6px;
+      position: relative;
+      z-index: 4;
+      box-shadow: 0 2px 6px rgba(255, 94, 0, 0.35);
+    }
+
+    .brand-bar .btn-icon {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .brand-bar-left, .brand-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .top-bar {
+      display: flex;
       align-items: center;
       padding: 2px 4px;
       color: var(--header-text);
       flex-shrink: 0;
-      gap: 4px;
+      gap: 5px;
       flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
       background: rgba(0,0,0,0.12);
       border-radius: 6px;
-    }
-
-    .top-left, .top-right {
-      display: flex;
-      align-items: center;
-      gap: 4px;
       position: relative;
-      flex-shrink: 0;
+      z-index: 2;
     }
+    .top-bar::-webkit-scrollbar { display: none; }
 
-    .top-left {
-      overflow-x: auto;
-      max-width: calc(100vw - 125px);
-      scrollbar-width: none;
+    .btn-week-nav {
+      min-width: 46px;
+      padding: 0 14px;
+      font-size: 0.98rem;
+      font-weight: 800;
     }
-    .top-left::-webkit-scrollbar { display: none; }
 
     /* BARRA DE FERRAMENTAS - UMA ÚNICA FILEIRA, BOTÕES UNIFORMES */
     .toolbar-inline {
@@ -204,23 +230,24 @@
     .tool-btn:active, .btn-icon:active { transform: translateY(1px); }
 
     @media screen and (max-width: 620px) {
-      .btn-icon { height: 28px; padding: 0 6px; font-size: 0.72rem; }
-      .top-bar { gap: 3px; }
+      .btn-icon { height: 30px; padding: 0 8px; font-size: 0.76rem; }
+      .btn-week-nav { min-width: 48px; padding: 0 15px; font-size: 1.05rem; }
+      .top-bar { gap: 5px; }
     }
 
     .app-title {
-      font-size: 0.8rem;
-      font-weight: 700;
+      font-size: 1.05rem;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--header-text);
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
       white-space: nowrap;
-      margin-right: 2px;
+      margin-right: 4px;
     }
 
-    /* PILHA DE CAMADAS: BARRA DE EDIÇÃO (1) < BARRA SUPERIOR (2) < MENU ⋮ (3) */
-    .menu-container { position: relative; z-index: 3; }
-    .top-bar { position: relative; z-index: 2; }
+    /* PILHA DE CAMADAS: BARRA DE EDIÇÃO (1) < BARRA DE NAVEGAÇÃO (2) < BARRA SUPERIOR/MENU ⋮ (4) */
+    .menu-container { position: relative; z-index: 5; }
 
     .dropdown-menu {
       display: none;
@@ -1032,11 +1059,11 @@
       background: var(--notebook-bg);
       border-radius: 8px;
       border: 1px solid var(--border-color);
-      padding: 14px;
+      padding: 10px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      grid-auto-rows: 205px;
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+      grid-auto-rows: 152px;
+      gap: 8px;
       align-content: start;
     }
 
@@ -1049,14 +1076,14 @@
     }
 
     .note-mini-card {
-      border-radius: 10px;
+      border-radius: 8px;
       border: 1px solid rgba(0, 0, 0, 0.16);
-      padding: 10px;
+      padding: 7px 8px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       cursor: pointer;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
       transition: transform 0.14s ease, box-shadow 0.14s ease;
       color: #1e293b; /* Texto escuro legível sobre fundos suaves */
       position: relative;
@@ -1065,23 +1092,23 @@
 
     .note-mini-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+      box-shadow: 0 5px 12px rgba(0,0,0,0.18);
     }
 
     .note-mini-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
       border-bottom: 1px solid rgba(0,0,0,0.12);
-      padding-bottom: 5px;
-      margin-bottom: 6px;
+      padding-bottom: 3px;
+      margin-bottom: 4px;
     }
 
     .note-mini-title {
-      font-size: 0.85rem;
+      font-size: 0.76rem;
       font-weight: 800;
-      line-height: 1.2;
+      line-height: 1.15;
       overflow: hidden;
       text-overflow: ellipsis;
       display: -webkit-box;
@@ -1093,8 +1120,8 @@
 
     .note-mini-body {
       flex: 1;
-      font-size: 0.74rem;
-      line-height: 1.35;
+      font-size: 0.68rem;
+      line-height: 1.28;
       opacity: 0.85;
       overflow: hidden;
       white-space: pre-wrap;
@@ -1107,45 +1134,45 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       opacity: 0.85;
       user-select: none;
     }
 
     .note-mini-locked .lock-icon {
-      font-size: 2.3rem;
+      font-size: 1.75rem;
       line-height: 1;
     }
 
     .note-mini-locked .lock-label {
-      font-size: 0.7rem;
+      font-size: 0.62rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
     }
 
     .note-mini-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 6px;
-      padding-top: 5px;
+      margin-top: 4px;
+      padding-top: 4px;
       border-top: 1px dashed rgba(0,0,0,0.15);
-      font-size: 0.68rem;
+      font-size: 0.62rem;
       font-weight: 600;
     }
 
     .note-mini-actions {
       display: flex;
-      gap: 4px;
+      gap: 3px;
     }
 
     .note-mini-icon-btn {
       background: rgba(255, 255, 255, 0.7);
       border: 1px solid rgba(0,0,0,0.18);
-      border-radius: 5px;
-      padding: 3px 6px;
-      font-size: 0.72rem;
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-size: 0.66rem;
       cursor: pointer;
       color: #1e293b;
       font-weight: 700;
@@ -1384,14 +1411,13 @@
       font-size: 0.72rem;
       font-weight: 600;
       opacity: 0.95;
-      max-width: 150px;
+      max-width: 160px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     @media screen and (max-width: 680px) {
-      .user-email-pill { max-width: 85px; font-size: 0.65rem; }
-      .app-title { display: none; }
+      .user-email-pill { max-width: 120px; font-size: 0.68rem; }
     }
 
     .sb-modal { width: min(390px, 94vw); max-height: 90vh; overflow-y: auto; }
@@ -1449,25 +1475,14 @@
 
   <!-- BARRA DE TÍTULO E BOTÕES DE OPERAÇÃO - FIXADA E SEPARADA DAS NOTAS -->
   <div class="header-container" id="main-header">
-    <!-- BARRA SUPERIOR PRINCIPAL -->
-    <div class="top-bar">
-      <div class="top-left">
-        <button class="btn-icon" id="prev-week" title="Semana Anterior">&lt;</button>
-        <button class="btn-icon" id="next-week" title="Próxima Semana">&gt;</button>
-        <button class="btn-icon" id="btn-search-date" title="Buscar Data">🔍</button>
-        <button class="btn-icon" id="btn-notepad" title="Bloco de Notas Independente">📝 Notas</button>
-        <button class="btn-icon" id="btn-recurring" title="Agendamento Recorrente / Parcelado">🔁 Recorrente</button>
-        <button class="btn-icon" id="btn-cupom" title="Imprimir em formato de cupom (impressora térmica)">🧾</button>
-        <button class="btn-icon" id="btn-theme" title="Modo Noturno">🌙</button>
-        <button class="btn-icon" id="btn-reminders" title="Criar e consultar lembretes">⏰</button>
-        <button class="btn-icon" id="btn-config-supabase" title="Acesso Colaborador & Servidor Supabase">🛡️ Config</button>
-      </div>
-
-      <div class="top-right">
-        <span class="user-email-pill" id="header-user-email" title="Colaborador autenticado"></span>
-        <span class="sync-badge offline" id="header-sync-status" title="Status de sincronização na nuvem">● Local</span>
+    <!-- BARRA 1: IDENTIFICAÇÃO DO APP, E-MAIL, STATUS DE SALVAMENTO E OPÇÕES (⋮) -->
+    <div class="brand-bar">
+      <div class="brand-bar-left">
         <div class="app-title">AGENDA GSM</div>
-        
+        <span class="user-email-pill" id="header-user-email" title="Colaborador autenticado"></span>
+      </div>
+      <div class="brand-bar-right">
+        <span class="sync-badge offline" id="header-sync-status" title="Status de sincronização na nuvem">● Local</span>
         <div class="menu-container">
           <button class="btn-icon" id="btn-menu-options" title="Opções">⋮</button>
           <div class="dropdown-menu" id="dropdown-options">
@@ -1489,9 +1504,20 @@
             </div>
           </div>
         </div>
-
         <input type="file" id="file-import" accept=".json" style="display: none;">
       </div>
+    </div>
+
+    <!-- BARRA 2: NAVEGAÇÃO DE SEMANAS E FUNÇÕES PRINCIPAIS -->
+    <div class="top-bar">
+      <button class="btn-icon btn-week-nav" id="prev-week" title="Semana Anterior">&lt;</button>
+      <button class="btn-icon btn-week-nav" id="next-week" title="Próxima Semana">&gt;</button>
+      <button class="btn-icon" id="btn-search-date" title="Buscar Data">🔍</button>
+      <button class="btn-icon" id="btn-notepad" title="Bloco de Notas Independente">📝 Notas</button>
+      <button class="btn-icon" id="btn-recurring" title="Agendamento Recorrente / Parcelado">🔁 Recorrente</button>
+      <button class="btn-icon" id="btn-cupom" title="Imprimir em formato de cupom (impressora térmica)">🧾</button>
+      <button class="btn-icon" id="btn-theme" title="Modo Noturno">🌙</button>
+      <button class="btn-icon" id="btn-config-supabase" title="Acesso Colaborador & Servidor Supabase">🛡️ Config</button>
     </div>
 
     <!-- BARRA DE OPERAÇÃO E FERRAMENTAS -->
@@ -3770,10 +3796,13 @@
       reminderDateTime.value = localDateTimeValue(d);
       reminderError.textContent = '';
     }
-    document.getElementById('btn-reminders').addEventListener('click', () => {
-      newReminderDefaults(); renderReminders();
-      reminderModal.classList.add('show'); reminderTitle.focus();
-    });
+    const btnRemindersEl = document.getElementById('btn-reminders');
+    if (btnRemindersEl) {
+      btnRemindersEl.addEventListener('click', () => {
+        newReminderDefaults(); renderReminders();
+        reminderModal.classList.add('show'); reminderTitle.focus();
+      });
+    }
     document.getElementById('reminder-close').addEventListener('click', () => reminderModal.classList.remove('show'));
     document.getElementById('reminder-save').addEventListener('click', async () => {
       const title = reminderTitle.value.trim();
