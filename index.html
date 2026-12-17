@@ -811,8 +811,7 @@
       body.print-report .modal-overlay,
       body.print-report .reminder-alert,
       body.print-report #cupom-sheet,
-      body.print-report #notes-fullscreen-modal,
-      body.print-report #notes-print-sheet { display: none !important; }
+      body.print-report { display: none !important; }
 
       body.print-report #report-sheet {
         display: block !important;
@@ -882,8 +881,7 @@
       body.print-cupom .app-workspace,
       body.print-cupom .modal-overlay,
       body.print-cupom #report-sheet,
-      body.print-cupom #notes-fullscreen-modal,
-      body.print-cupom #notes-print-sheet { display: none !important; }
+      body.print-cupom { display: none !important; }
 
       body.print-cupom #cupom-sheet {
         display: block !important;
@@ -972,421 +970,6 @@
         background: #eee !important;
         color: #000 !important;
         border-bottom: 1px solid #ccc !important;
-      }
-    }
-
-    /* ===== BLOCO DE NOTAS INDEPENDENTE (TELA CHEIA) ===== */
-    #notes-fullscreen-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      background: var(--bg-app);
-      z-index: 25000;
-      flex-direction: column;
-      padding: 8px;
-      gap: 8px;
-    }
-
-    #notes-fullscreen-modal.show {
-      display: flex;
-    }
-
-    .notes-topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--header-bg);
-      color: var(--header-text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border-color);
-      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
-      flex-shrink: 0;
-    }
-
-    .notes-topbar-left, .notes-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .notes-brand {
-      font-size: 0.95rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      margin-right: 4px;
-    }
-
-    .notes-btn {
-      background: rgba(255, 255, 255, 0.22);
-      color: var(--header-text);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
-
-    .notes-btn:hover { filter: brightness(1.1); }
-    .notes-btn.primary { background: #10b981; border-color: #059669; color: #fff; }
-    .notes-btn.danger { background: #e11d48; border-color: #be123c; color: #fff; }
-
-    .notes-sort-select {
-      height: 30px;
-      padding: 0 8px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      background: var(--notebook-bg);
-      color: var(--text-color);
-      border: 1px solid var(--border-color);
-    }
-
-    /* GRADE DE MINIATURAS DAS NOTAS */
-    .notes-grid-view {
-      flex: 1;
-      overflow-y: auto;
-      background: var(--notebook-bg);
-      border-radius: 8px;
-      border: 1px solid var(--border-color);
-      padding: 10px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
-      grid-auto-rows: 152px;
-      gap: 8px;
-      align-content: start;
-    }
-
-    .notes-empty-msg {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 40px 16px;
-      opacity: 0.65;
-      font-size: 0.92rem;
-    }
-
-    .note-mini-card {
-      border-radius: 8px;
-      border: 1px solid rgba(0, 0, 0, 0.16);
-      padding: 7px 8px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
-      color: #1e293b; /* Texto escuro legível sobre fundos suaves */
-      position: relative;
-      overflow: hidden;
-    }
-
-    .note-mini-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 5px 12px rgba(0,0,0,0.18);
-    }
-
-    .note-mini-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 4px;
-      border-bottom: 1px solid rgba(0,0,0,0.12);
-      padding-bottom: 3px;
-      margin-bottom: 4px;
-    }
-
-    .note-mini-title {
-      font-size: 0.76rem;
-      font-weight: 800;
-      line-height: 1.15;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      word-break: break-word;
-      flex: 1;
-    }
-
-    .note-mini-body {
-      flex: 1;
-      font-size: 0.68rem;
-      line-height: 1.28;
-      opacity: 0.85;
-      overflow: hidden;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .note-mini-locked {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      opacity: 0.85;
-      user-select: none;
-    }
-
-    .note-mini-locked .lock-icon {
-      font-size: 1.75rem;
-      line-height: 1;
-    }
-
-    .note-mini-locked .lock-label {
-      font-size: 0.62rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-
-    .note-mini-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px;
-      padding-top: 4px;
-      border-top: 1px dashed rgba(0,0,0,0.15);
-      font-size: 0.62rem;
-      font-weight: 600;
-    }
-
-    .note-mini-actions {
-      display: flex;
-      gap: 3px;
-    }
-
-    .note-mini-icon-btn {
-      background: rgba(255, 255, 255, 0.7);
-      border: 1px solid rgba(0,0,0,0.18);
-      border-radius: 4px;
-      padding: 2px 5px;
-      font-size: 0.66rem;
-      cursor: pointer;
-      color: #1e293b;
-      font-weight: 700;
-    }
-
-    .note-mini-icon-btn:hover {
-      background: #ffffff;
-    }
-
-    /* EDITOR EM FORMATO DE FOLHA DE CADERNO */
-    .note-editor-view {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      background: var(--notebook-bg);
-      border-radius: 8px;
-      border: 1px solid var(--border-color);
-      overflow: hidden;
-      min-height: 0;
-    }
-
-    .note-editor-view.show {
-      display: flex;
-    }
-
-    .note-editor-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      background: rgba(0, 0, 0, 0.04);
-      border-bottom: 1px solid var(--border-color);
-      flex-shrink: 0;
-    }
-
-    .note-color-palette {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
-
-    .note-swatch {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid rgba(0,0,0,0.25);
-      cursor: pointer;
-      transition: transform 0.12s ease;
-    }
-
-    .note-swatch:hover { transform: scale(1.12); }
-    .note-swatch.selected {
-      border: 2.5px solid #1e293b;
-      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2563eb;
-    }
-
-    .note-lock-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
-      background: var(--notebook-bg);
-      color: var(--text-color);
-      user-select: none;
-    }
-
-    .note-sheet-container {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      color: #1e293b; /* Sempre escuro para contraste perfeito nas folhas suaves */
-      transition: background-color 0.2s ease;
-    }
-
-    .note-title-input {
-      width: 100%;
-      border: none;
-      border-bottom: 2px solid rgba(220, 38, 38, 0.35);
-      background: transparent;
-      padding: 10px 16px 8px 46px;
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: #1e293b;
-      outline: none;
-    }
-
-    .note-title-input::placeholder {
-      color: rgba(30, 41, 59, 0.45);
-    }
-
-    /* FOLHA DE CADERNO PAUTADA COM MARGEM VERTICAL VERMELHA */
-    .note-notebook-paper {
-      flex: 1;
-      width: 100%;
-      border: none;
-      outline: none;
-      resize: none;
-      padding: 0 16px 32px 46px;
-      font-size: 14px;
-      line-height: 24px;
-      color: #1e293b;
-      background-color: transparent;
-      background-image:
-        linear-gradient(90deg, transparent 36px, rgba(220, 38, 38, 0.35) 36px, rgba(220, 38, 38, 0.35) 38px, transparent 38px),
-        linear-gradient(to bottom, transparent 23px, rgba(59, 130, 246, 0.28) 23px, rgba(59, 130, 246, 0.28) 24px);
-      background-size: 100% 24px;
-      background-attachment: local;
-      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-    }
-
-    /* LISTA DE SELEÇÃO DE IMPRESSÃO DE NOTAS */
-    .notes-print-checklist {
-      max-height: 42vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      border-top: 1px solid var(--line-color);
-      border-bottom: 1px solid var(--line-color);
-      padding: 8px 0;
-    }
-
-    .notes-print-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.82rem;
-      padding: 4px 6px;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-
-    .notes-print-item:hover {
-      background: rgba(0,0,0,0.05);
-    }
-
-    .notes-print-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      border: 1px solid rgba(0,0,0,0.3);
-      flex-shrink: 0;
-    }
-
-    #notes-print-sheet { display: none; }
-
-    @media print {
-      body.print-notes .header-container,
-      body.print-notes .app-workspace,
-      body.print-notes .modal-overlay,
-      body.print-notes #notes-fullscreen-modal,
-      body.print-notes #cupom-sheet,
-      body.print-notes #report-sheet,
-      body.print-notes .reminder-alert {
-        display: none !important;
-      }
-
-      body.print-notes #notes-print-sheet {
-        display: block !important;
-        background: #fff !important;
-        color: #000 !important;
-        font-family: Arial, Helvetica, sans-serif;
-      }
-
-      body.print-notes .printed-note-page {
-        border: 1px solid #333;
-        border-radius: 6px;
-        padding: 14px 18px;
-        margin-bottom: 14px;
-        page-break-after: always;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-
-      body.print-notes .printed-note-page:last-child {
-        page-break-after: auto;
-      }
-
-      body.print-notes .printed-note-header {
-        border-bottom: 1.5px solid #222;
-        padding-bottom: 6px;
-        margin-bottom: 10px;
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-      }
-
-      body.print-notes .printed-note-title {
-        font-size: 14pt;
-        font-weight: bold;
-      }
-
-      body.print-notes .printed-note-meta {
-        font-size: 8.5pt;
-        color: #333;
-      }
-
-      body.print-notes .printed-note-body {
-        white-space: pre-wrap;
-        word-break: break-word;
-        font-size: 10.5pt;
-        line-height: 22px;
-        background-image: linear-gradient(to bottom, transparent 21px, #cbd5e1 21px, #cbd5e1 22px);
-        background-size: 100% 22px;
-        min-height: 180px;
       }
     }
 
@@ -1513,7 +1096,6 @@
       <button class="btn-icon btn-week-nav" id="prev-week" title="Semana Anterior">&lt;</button>
       <button class="btn-icon btn-week-nav" id="next-week" title="Próxima Semana">&gt;</button>
       <button class="btn-icon" id="btn-search-date" title="Buscar Data">🔍</button>
-      <button class="btn-icon" id="btn-notepad" title="Bloco de Notas Independente">📝 Notas</button>
       <button class="btn-icon" id="btn-recurring" title="Agendamento Recorrente / Parcelado">🔁 Recorrente</button>
       <button class="btn-icon" id="btn-cupom" title="Imprimir em formato de cupom (impressora térmica)">🧾</button>
       <button class="btn-icon" id="btn-theme" title="Modo Noturno">🌙</button>
@@ -1879,82 +1461,7 @@
     </div>
   </div>
 
-  <!-- MODAL TELA CHEIA: BLOCO DE NOTAS INDEPENDENTE -->
-  <div id="notes-fullscreen-modal" role="dialog" aria-modal="true">
-    <div class="notes-topbar">
-      <div class="notes-topbar-left">
-        <span class="notes-brand">📝 BLOCO DE NOTAS</span>
-        <button type="button" class="notes-btn primary" id="btn-new-note">＋ Nova Nota</button>
-        <button type="button" class="notes-btn" id="btn-notes-print-menu">🖨️ Imprimir Notas</button>
-        <select id="notes-sort-select" class="notes-sort-select" title="Classificar e organizar miniaturas">
-          <option value="created_desc">📅 Mais recentes primeiro</option>
-          <option value="created_asc">📅 Mais antigas primeiro</option>
-          <option value="alpha_asc">🔤 Ordem Alfabética (A → Z)</option>
-          <option value="alpha_desc">🔤 Ordem Alfabética (Z → A)</option>
-          <option value="color">🎨 Agrupar por Cor</option>
-        </select>
-      </div>
-      <div class="notes-topbar-right">
-        <button type="button" class="notes-btn" id="btn-notes-back-grid" style="display:none;">⬅ Voltar às Miniaturas</button>
-        <button type="button" class="notes-btn danger" id="btn-close-notepad">✕ Fechar Bloco</button>
-      </div>
-    </div>
 
-    <!-- TELA PRINCIPAL DO BLOCO DE NOTAS (MINIATURAS) -->
-    <div class="notes-grid-view" id="notes-grid-view"></div>
-
-    <!-- EDITOR EM FORMATO DE FOLHA DE CADERNO -->
-    <div class="note-editor-view" id="note-editor-view">
-      <div class="note-editor-controls">
-        <div class="note-color-palette" id="note-color-palette" title="Escolha a cor suave da nota"></div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <label class="note-lock-toggle" title="Exigir senha para abrir esta nota">
-            <input type="checkbox" id="note-lock-checkbox">
-            <span>🔒 Proteger com senha</span>
-          </label>
-          <button type="button" class="notes-btn" id="btn-print-current-note">🖨️ Imprimir Nota</button>
-          <button type="button" class="notes-btn danger" id="btn-delete-current-note">🗑️ Excluir</button>
-          <button type="button" class="notes-btn primary" id="btn-save-current-note">💾 Salvar Nota</button>
-        </div>
-      </div>
-      <div class="note-sheet-container" id="note-sheet-container">
-        <input type="text" class="note-title-input" id="note-title-input" maxlength="100" placeholder="Título da nota...">
-        <textarea class="note-notebook-paper" id="note-body-input" placeholder="Escreva suas anotações na folha de caderno..."></textarea>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL DE SENHA PARA ABRIR NOTA PROTEGIDA -->
-  <div class="modal-overlay" id="note-password-modal" style="z-index: 26000;">
-    <div class="modal-box">
-      <div class="modal-title">🔒 Nota Protegida por Senha</div>
-      <div class="modal-select-group">
-        <label for="note-pass-input">Digite a senha para abrir esta nota:</label>
-        <input type="password" id="note-pass-input" placeholder="Senha..." style="padding:7px;border:1px solid var(--border-color);border-radius:5px;background:var(--notebook-bg);color:var(--text-color);">
-      </div>
-      <div class="reminder-error" id="note-pass-error"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn-modal btn-modal-cancel" id="btn-note-pass-cancel">Cancelar</button>
-        <button type="button" class="btn-modal btn-modal-confirm" id="btn-note-pass-confirm">Desbloquear</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL DE SELEÇÃO DE NOTAS PARA IMPRESSÃO -->
-  <div class="modal-overlay" id="notes-print-modal" style="z-index: 26000;">
-    <div class="modal-box" style="width: 360px;">
-      <div class="modal-title">🖨️ Selecionar Notas para Imprimir</div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="btn-modal btn-modal-cancel" id="btn-notes-select-all" style="flex:1;">Marcar Todas</button>
-        <button type="button" class="btn-modal btn-modal-cancel" id="btn-notes-unselect-all" style="flex:1;">Desmarcar</button>
-      </div>
-      <div class="notes-print-checklist" id="notes-print-checklist"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn-modal btn-modal-cancel" id="btn-notes-print-cancel">Cancelar</button>
-        <button type="button" class="btn-modal btn-modal-confirm" id="btn-notes-print-confirm">Imprimir Selecionadas</button>
-      </div>
-    </div>
-  </div>
 
   <!-- DADOS FIXOS DA OBRA (usados nos relatórios RDO) -->
   <div class="modal-overlay" id="rdo-config-modal" role="dialog" aria-modal="true">
@@ -2051,7 +1558,6 @@
 
   <div id="cupom-sheet"></div>
   <div id="report-sheet"></div>
-  <div id="notes-print-sheet"></div>
 
   <script>
     let currentDate = new Date();
@@ -2069,9 +1575,6 @@
     }
     function getReminderStorageKey() {
       return sbSession.user_id ? 'agenda_gsm_reminders_v1_' + sbSession.user_id : 'agenda_gsm_reminders_v1';
-    }
-    function getNotesStorageKey() {
-      return sbSession.user_id ? 'agenda_gsm_notes_v1_' + sbSession.user_id : 'agenda_gsm_notes_v1';
     }
     function getRecHistoryStorageKey() {
       return sbSession.user_id ? 'agenda_gsm_rec_hist_v1_' + sbSession.user_id : 'agenda_gsm_rec_hist_v1';
@@ -2277,7 +1780,7 @@
       const currentState = JSON.stringify(agendaData);
       if (undoStack.length === 0 || undoStack[undoStack.length - 1] !== currentState) {
         undoStack.push(currentState);
-        if (undoStack.length > 200) undoStack.shift();
+        if (undoStack.length > 50) undoStack.shift();
         redoStack.length = 0;
       }
     }
@@ -2818,9 +2321,7 @@
         agendaData,
         reminders,
         rdoData,
-        rdoConfig,
-        standaloneNotes,
-        recurringHistory
+        rdoConfig,        recurringHistory
       };
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
       const downloadAnchor = document.createElement('a');
@@ -2898,13 +2399,6 @@
           if (imported && imported.rdoConfig && typeof imported.rdoConfig === 'object') {
             rdoConfig = Object.assign(rdoConfig, imported.rdoConfig);
             persistRdoConfig();
-          }
-          if (imported && Array.isArray(imported.standaloneNotes)) {
-            const noteMap = new Map(standaloneNotes.map(n => [n.id, n]));
-            imported.standaloneNotes.forEach(n => { if (n && n.id) noteMap.set(n.id, n); });
-            standaloneNotes = Array.from(noteMap.values());
-            persistStandaloneNotes();
-            renderNotesGrid();
           }
           if (imported && Array.isArray(imported.recurringHistory)) {
             recurringHistory = imported.recurringHistory;
@@ -3210,423 +2704,7 @@
       alert(`Sucesso! ${count} ocorrência(s) lançada(s) na agenda.`);
     });
 
-    /* ===== BLOCO DE NOTAS INDEPENDENTE (TELA CHEIA) ===== */
-    const NOTE_PASSWORD_SECRET = 'stephanie';
-
-    // 10 cores suaves e bem distintas para classificação visual sem ofuscar o texto
-    const NOTE_COLORS = [
-      { id: 'c01', name: 'Branco Papel',     bg: '#ffffff', order: 1 },
-      { id: 'c02', name: 'Amarelo Creme',    bg: '#fef9c3', order: 2 },
-      { id: 'c03', name: 'Azul Céu',         bg: '#e0f2fe', order: 3 },
-      { id: 'c04', name: 'Verde Menta',      bg: '#dcfce7', order: 4 },
-      { id: 'c05', name: 'Rosa Pétala',      bg: '#ffe4e6', order: 5 },
-      { id: 'c06', name: 'Lilás Lavanda',    bg: '#f3e8ff', order: 6 },
-      { id: 'c07', name: 'Pêssego Suave',    bg: '#ffedd5', order: 7 },
-      { id: 'c08', name: 'Turquesa Água',    bg: '#ccfbf1', order: 8 },
-      { id: 'c09', name: 'Cinza Nuvem',      bg: '#f1f5f9', order: 9 },
-      { id: 'c10', name: 'Areia Dourada',    bg: '#fef3c7', order: 10 }
-    ];
-
-    let standaloneNotes = JSON.parse(localStorage.getItem(getNotesStorageKey()) || '[]');
-    let editingNoteId = null;
-    let selectedNoteColorId = 'c01';
-    let pendingUnlockCallback = null;
-
-    const notesFullscreenModal = document.getElementById('notes-fullscreen-modal');
-    const notesGridView = document.getElementById('notes-grid-view');
-    const noteEditorView = document.getElementById('note-editor-view');
-    const noteSheetContainer = document.getElementById('note-sheet-container');
-    const noteTitleInput = document.getElementById('note-title-input');
-    const noteBodyInput = document.getElementById('note-body-input');
-    const noteLockCheckbox = document.getElementById('note-lock-checkbox');
-    const notesSortSelect = document.getElementById('notes-sort-select');
-    const btnNotesBackGrid = document.getElementById('btn-notes-back-grid');
-
-    function persistStandaloneNotes() {
-      try {
-        localStorage.setItem(getNotesStorageKey(), JSON.stringify(standaloneNotes));
-        scheduleCloudSync();
-        return true;
-      } catch (err) {
-        alert('Espaço de armazenamento cheio ao salvar nota.');
-        return false;
-      }
-    }
-
-    function getNoteColorObj(colorId) {
-      return NOTE_COLORS.find(c => c.id === colorId) || NOTE_COLORS[0];
-    }
-
-    function applyEditorColor(colorId) {
-      selectedNoteColorId = colorId;
-      const cObj = getNoteColorObj(colorId);
-      noteSheetContainer.style.backgroundColor = cObj.bg;
-      document.querySelectorAll('#note-color-palette .note-swatch').forEach(sw => {
-        sw.classList.toggle('selected', sw.dataset.colorId === colorId);
-      });
-    }
-
-    function buildColorPalette() {
-      const palette = document.getElementById('note-color-palette');
-      palette.innerHTML = '';
-      NOTE_COLORS.forEach(c => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'note-swatch';
-        btn.dataset.colorId = c.id;
-        btn.style.backgroundColor = c.bg;
-        btn.title = c.name;
-        btn.addEventListener('click', () => applyEditorColor(c.id));
-        palette.appendChild(btn);
-      });
-    }
-    buildColorPalette();
-
-    function requestNotePassword(onSuccess) {
-      const passModal = document.getElementById('note-password-modal');
-      const passInput = document.getElementById('note-pass-input');
-      const passError = document.getElementById('note-pass-error');
-      passInput.value = '';
-      passError.textContent = '';
-      pendingUnlockCallback = onSuccess;
-      passModal.classList.add('show');
-      setTimeout(() => passInput.focus(), 50);
-    }
-
-    document.getElementById('btn-note-pass-cancel').addEventListener('click', () => {
-      document.getElementById('note-password-modal').classList.remove('show');
-      pendingUnlockCallback = null;
-    });
-
-    function verifyNotePassword() {
-      const passInput = document.getElementById('note-pass-input');
-      const passError = document.getElementById('note-pass-error');
-      if (passInput.value === NOTE_PASSWORD_SECRET) {
-        document.getElementById('note-password-modal').classList.remove('show');
-        const cb = pendingUnlockCallback;
-        pendingUnlockCallback = null;
-        if (typeof cb === 'function') cb();
-      } else {
-        passError.textContent = 'Senha incorreta. Tente novamente.';
-        passInput.focus();
-        passInput.select();
-      }
-    }
-
-    document.getElementById('btn-note-pass-confirm').addEventListener('click', verifyNotePassword);
-    document.getElementById('note-pass-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        verifyNotePassword();
-      }
-    });
-
-    function showNotesGridView() {
-      noteEditorView.classList.remove('show');
-      notesGridView.style.display = 'grid';
-      btnNotesBackGrid.style.display = 'none';
-      editingNoteId = null;
-      renderNotesGrid();
-    }
-
-    function openNoteEditor(noteObj) {
-      notesGridView.style.display = 'none';
-      noteEditorView.classList.add('show');
-      btnNotesBackGrid.style.display = 'inline-flex';
-
-      if (noteObj) {
-        editingNoteId = noteObj.id;
-        noteTitleInput.value = noteObj.title || '';
-        noteBodyInput.value = noteObj.body || '';
-        noteLockCheckbox.checked = !!noteObj.locked;
-        applyEditorColor(noteObj.colorId || 'c01');
-      } else {
-        editingNoteId = null;
-        noteTitleInput.value = '';
-        noteBodyInput.value = '';
-        noteLockCheckbox.checked = false;
-        applyEditorColor('c01');
-      }
-      noteTitleInput.focus();
-    }
-
-    function getSortedNotes() {
-      const mode = notesSortSelect.value;
-      const list = standaloneNotes.slice();
-      if (mode === 'created_desc') {
-        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      } else if (mode === 'created_asc') {
-        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      } else if (mode === 'alpha_asc') {
-        list.sort((a, b) => (a.title || 'Sem título').localeCompare(b.title || 'Sem título', 'pt-BR', { sensitivity: 'base' }));
-      } else if (mode === 'alpha_desc') {
-        list.sort((a, b) => (b.title || 'Sem título').localeCompare(a.title || 'Sem título', 'pt-BR', { sensitivity: 'base' }));
-      } else if (mode === 'color') {
-        list.sort((a, b) => {
-          const oa = getNoteColorObj(a.colorId).order;
-          const ob = getNoteColorObj(b.colorId).order;
-          if (oa !== ob) return oa - ob;
-          return (b.createdAt || 0) - (a.createdAt || 0);
-        });
-      }
-      return list;
-    }
-
-    function printNotesList(notesToPrint) {
-      if (!notesToPrint || !notesToPrint.length) {
-        alert('Nenhuma nota selecionada para impressão.');
-        return;
-      }
-      const sheet = document.getElementById('notes-print-sheet');
-      sheet.innerHTML = '';
-      const emitido = new Date().toLocaleString('pt-BR');
-
-      notesToPrint.forEach(note => {
-        const cObj = getNoteColorObj(note.colorId);
-        const page = document.createElement('div');
-        page.className = 'printed-note-page';
-        page.style.backgroundColor = cObj.bg;
-        const dtStr = note.createdAt ? new Date(note.createdAt).toLocaleString('pt-BR') : '';
-        page.innerHTML =
-          `<div class="printed-note-header">` +
-            `<div class="printed-note-title">${escapeHtml(note.title || 'Nota sem título')}</div>` +
-            `<div class="printed-note-meta">${escapeHtml(cObj.name)}${dtStr ? ' · Criada em ' + dtStr : ''}</div>` +
-          `</div>` +
-          `<div class="printed-note-body">${escapeHtml(note.body || '')}</div>` +
-          `<div style="margin-top:8px;font-size:7.5pt;color:#444;text-align:right;">Agenda GSM · Bloco de Notas · Impresso em ${emitido}</div>`;
-        sheet.appendChild(page);
-      });
-
-      setPrintPage('A4 portrait', '12mm');
-      document.body.classList.add('print-notes');
-      setTimeout(() => {
-        window.print();
-        setTimeout(() => {
-          document.body.classList.remove('print-notes');
-        }, 800);
-      }, 150);
-    }
-
-    function renderNotesGrid() {
-      notesGridView.innerHTML = '';
-      const list = getSortedNotes();
-
-      if (!list.length) {
-        notesGridView.innerHTML = '<div class="notes-empty-msg">Nenhuma nota criada ainda.<br>Clique em <b>"＋ Nova Nota"</b> para abrir uma folha de caderno.</div>';
-        return;
-      }
-
-      list.forEach(note => {
-        const cObj = getNoteColorObj(note.colorId);
-        const card = document.createElement('div');
-        card.className = 'note-mini-card';
-        card.style.backgroundColor = cObj.bg;
-
-        const titleText = (note.title && note.title.trim()) ? note.title.trim() : 'Nota sem título';
-        const dateLabel = note.createdAt ? new Date(note.createdAt).toLocaleDateString('pt-BR') : '';
-
-        if (note.locked) {
-          // Quando protegida por senha, exibe apenas o cadeado na miniatura
-          card.innerHTML =
-            `<div class="note-mini-locked">` +
-              `<div class="lock-icon">🔒</div>` +
-              `<div class="lock-label">Nota Protegida</div>` +
-            `</div>` +
-            `<div class="note-mini-footer">` +
-              `<span>${dateLabel}</span>` +
-              `<div class="note-mini-actions">` +
-                `<button type="button" class="note-mini-icon-btn btn-mini-print" title="Imprimir nota">🖨️</button>` +
-                `<button type="button" class="note-mini-icon-btn btn-mini-del" title="Excluir nota">🗑️</button>` +
-              `</div>` +
-            `</div>`;
-        } else {
-          card.innerHTML =
-            `<div class="note-mini-top">` +
-              `<div class="note-mini-title">${escapeHtml(titleText)}</div>` +
-            `</div>` +
-            `<div class="note-mini-body">${escapeHtml(note.body || '')}</div>` +
-            `<div class="note-mini-footer">` +
-              `<span>${dateLabel}</span>` +
-              `<div class="note-mini-actions">` +
-                `<button type="button" class="note-mini-icon-btn btn-mini-print" title="Imprimir nota individualmente">🖨️</button>` +
-                `<button type="button" class="note-mini-icon-btn btn-mini-del" title="Excluir nota">🗑️</button>` +
-              `</div>` +
-            `</div>`;
-        }
-
-        // Abrir para editar ao clicar na miniatura
-        card.addEventListener('click', (e) => {
-          if (e.target.closest('.note-mini-icon-btn')) return;
-          if (note.locked) {
-            requestNotePassword(() => openNoteEditor(note));
-          } else {
-            openNoteEditor(note);
-          }
-        });
-
-        // Botão de impressão individual na miniatura
-        card.querySelector('.btn-mini-print').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (note.locked) {
-            requestNotePassword(() => printNotesList([note]));
-          } else {
-            printNotesList([note]);
-          }
-        });
-
-        // Botão de exclusão na miniatura
-        card.querySelector('.btn-mini-del').addEventListener('click', (e) => {
-          e.stopPropagation();
-          const doDelete = () => {
-            if (!confirm(`Excluir permanentemente a nota "${titleText}"?`)) return;
-            standaloneNotes = standaloneNotes.filter(n => n.id !== note.id);
-            deleteCloudRecord('agenda_bloco_notas', note.id);
-            persistStandaloneNotes();
-            renderNotesGrid();
-          };
-          if (note.locked) {
-            requestNotePassword(doDelete);
-          } else {
-            doDelete();
-          }
-        });
-
-        notesGridView.appendChild(card);
-      });
-    }
-
-    document.getElementById('btn-notepad').addEventListener('click', () => {
-      saveCurrentState();
-      notesFullscreenModal.classList.add('show');
-      showNotesGridView();
-    });
-
-    document.getElementById('btn-close-notepad').addEventListener('click', () => {
-      notesFullscreenModal.classList.remove('show');
-    });
-
-    document.getElementById('btn-new-note').addEventListener('click', () => {
-      openNoteEditor(null);
-    });
-
-    btnNotesBackGrid.addEventListener('click', () => {
-      showNotesGridView();
-    });
-
-    notesSortSelect.addEventListener('change', () => {
-      renderNotesGrid();
-    });
-
-    document.getElementById('btn-save-current-note').addEventListener('click', () => {
-      const title = noteTitleInput.value.trim();
-      const body = noteBodyInput.value;
-      const locked = noteLockCheckbox.checked;
-
-      if (!title && !body.trim()) {
-        alert('Digite um título ou conteúdo antes de salvar a nota.');
-        noteTitleInput.focus();
-        return;
-      }
-
-      if (editingNoteId) {
-        const idx = standaloneNotes.findIndex(n => n.id === editingNoteId);
-        if (idx >= 0) {
-          standaloneNotes[idx].title = title || 'Nota sem título';
-          standaloneNotes[idx].body = body;
-          standaloneNotes[idx].colorId = selectedNoteColorId;
-          standaloneNotes[idx].locked = locked;
-          standaloneNotes[idx].updatedAt = Date.now();
-        }
-      } else {
-        standaloneNotes.push({
-          id: 'note_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-          title: title || 'Nota sem título',
-          body: body,
-          colorId: selectedNoteColorId,
-          locked: locked,
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        });
-      }
-
-      persistStandaloneNotes();
-      showNotesGridView();
-    });
-
-    document.getElementById('btn-delete-current-note').addEventListener('click', () => {
-      if (!editingNoteId) {
-        showNotesGridView();
-        return;
-      }
-      if (!confirm('Deseja excluir esta nota permanentemente?')) return;
-      standaloneNotes = standaloneNotes.filter(n => n.id !== editingNoteId);
-      persistStandaloneNotes();
-      showNotesGridView();
-    });
-
-    document.getElementById('btn-print-current-note').addEventListener('click', () => {
-      const tempNote = {
-        title: noteTitleInput.value.trim() || 'Nota sem título',
-        body: noteBodyInput.value,
-        colorId: selectedNoteColorId,
-        createdAt: Date.now()
-      };
-      printNotesList([tempNote]);
-    });
-
-    /* MODAL DE IMPRESSÃO SELETIVA NA TELA PRINCIPAL DO BLOCO DE NOTAS */
-    const notesPrintModal = document.getElementById('notes-print-modal');
-    const notesPrintChecklist = document.getElementById('notes-print-checklist');
-
-    document.getElementById('btn-notes-print-menu').addEventListener('click', () => {
-      const list = getSortedNotes();
-      if (!list.length) {
-        alert('Não há notas salvas para imprimir.');
-        return;
-      }
-      notesPrintChecklist.innerHTML = '';
-      list.forEach(note => {
-        const cObj = getNoteColorObj(note.colorId);
-        const label = document.createElement('label');
-        label.className = 'notes-print-item';
-        const displayTitle = note.locked ? `🔒 Nota Protegida (${new Date(note.createdAt).toLocaleDateString('pt-BR')})` : (note.title || 'Nota sem título');
-        label.innerHTML =
-          `<input type="checkbox" value="${note.id}" checked>` +
-          `<span class="notes-print-dot" style="background:${cObj.bg};"></span>` +
-          `<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(displayTitle)}</span>`;
-        notesPrintChecklist.appendChild(label);
-      });
-      notesPrintModal.classList.add('show');
-    });
-
-    document.getElementById('btn-notes-select-all').addEventListener('click', () => {
-      notesPrintChecklist.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
-    });
-
-    document.getElementById('btn-notes-unselect-all').addEventListener('click', () => {
-      notesPrintChecklist.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
-    });
-
-    document.getElementById('btn-notes-print-cancel').addEventListener('click', () => {
-      notesPrintModal.classList.remove('show');
-    });
-
-    document.getElementById('btn-notes-print-confirm').addEventListener('click', () => {
-      const selectedIds = Array.from(notesPrintChecklist.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
-      if (!selectedIds.length) {
-        alert('Marque pelo menos uma nota para imprimir.');
-        return;
-      }
-      const selectedNotes = standaloneNotes.filter(n => selectedIds.includes(n.id));
-      const hasLocked = selectedNotes.some(n => n.locked);
-      notesPrintModal.classList.remove('show');
-
-      if (hasLocked) {
-        requestNotePassword(() => printNotesList(selectedNotes));
-      } else {
-        printNotesList(selectedNotes);
-      }
-    });
+    
 
     /* ===== CUPOM (TÉRMICA 58 / 80 mm) ===== */
     const cupomModal = document.getElementById('cupom-modal');
@@ -4394,7 +3472,6 @@
       reminderStoreKey = getReminderStorageKey();
       rdoStoreKey = getRdoStorageKey();
       agendaData = JSON.parse(localStorage.getItem(getAgendaStorageKey()) || '{}');
-      standaloneNotes = JSON.parse(localStorage.getItem(getNotesStorageKey()) || '[]');
       recurringHistory = JSON.parse(localStorage.getItem(getRecHistoryStorageKey()) || '[]');
       try {
         rdoData = normalizeRdoStore(JSON.parse(localStorage.getItem(rdoStoreKey) || '{}'));
@@ -4407,7 +3484,6 @@
       redoStack.length = 0;
       renderWeek();
       renderReminders();
-      renderNotesGrid();
       recordState();
     }
 
@@ -4460,7 +3536,8 @@
     }
 
     async function pullFromSupabase() {
-      if (!(await ensureValidSession())) return;
+      if (isPullingSync || !(await ensureValidSession())) return;
+      isPullingSync = true;
       setSyncBadge('syncing', '↻ Sincronizando...');
       const headers = {
         'apikey': sbSession.key,
@@ -4469,9 +3546,8 @@
       const uid = encodeURIComponent(sbSession.user_id);
 
       try {
-        const [resAgenda, resNotas, resRec] = await Promise.all([
+        const [resAgenda, resRec] = await Promise.all([
           fetch(`${sbSession.url}/rest/v1/${encodeURIComponent(sbSession.table)}?user_id=eq.${uid}&select=date_key,content,rdo_data`, { headers }),
-          fetch(`${sbSession.url}/rest/v1/agenda_bloco_notas?user_id=eq.${uid}&select=id,title,body,color_id,locked,created_at_ms,updated_at_ms`, { headers }),
           fetch(`${sbSession.url}/rest/v1/agenda_recorrencias?user_id=eq.${uid}&select=id,descricao,freq,freq_label,quantidade,start_date,valor_obs,date_keys`, { headers })
         ]);
 
@@ -4490,32 +3566,6 @@
           localStorage.setItem(getAgendaStorageKey(), JSON.stringify(agendaData));
           localStorage.setItem(rdoStoreKey, JSON.stringify(rdoData));
           renderWeek();
-        }
-
-        if (resNotas.ok) {
-          const noteRows = await resNotas.json();
-          if (Array.isArray(noteRows)) {
-            const noteMap = new Map(standaloneNotes.map(n => [n.id, n]));
-            noteRows.forEach(r => {
-              if (!r.id) return;
-              const localNote = noteMap.get(r.id);
-              const remoteUpdated = Number(r.updated_at_ms) || 0;
-              if (!localNote || remoteUpdated >= (Number(localNote.updatedAt) || 0)) {
-                noteMap.set(r.id, {
-                  id: r.id,
-                  title: r.title || 'Nota sem título',
-                  body: r.body || '',
-                  colorId: r.color_id || 'c01',
-                  locked: !!r.locked,
-                  createdAt: Number(r.created_at_ms) || Date.now(),
-                  updatedAt: remoteUpdated || Date.now()
-                });
-              }
-            });
-            standaloneNotes = Array.from(noteMap.values());
-            localStorage.setItem(getNotesStorageKey(), JSON.stringify(standaloneNotes));
-            if (typeof renderNotesGrid === 'function') renderNotesGrid();
-          }
         }
 
         if (resRec.ok) {
@@ -4545,6 +3595,8 @@
       } catch (err) {
         console.warn('Sincronização pull falhou (modo offline):', err);
         setSyncBadge('offline', '● Offline');
+      } finally {
+        isPullingSync = false;
       }
     }
 
@@ -4565,6 +3617,9 @@
     }
 
     let cloudSyncTimer = null;
+    let isPullingSync = false;
+    let isPushingSync = false;
+    let pendingSyncPush = false;
     function scheduleCloudSync() {
       if (!sbSession.user_id || !sbSession.url || !sbSession.key) return;
       clearTimeout(cloudSyncTimer);
@@ -4573,6 +3628,8 @@
 
     async function pushToSupabase() {
       if (!(await ensureValidSession())) return;
+      if (isPushingSync) { pendingSyncPush = true; return; }
+      isPushingSync = true;
       setSyncBadge('syncing', '↻ Salvando...');
       const headers = {
         'Content-Type': 'application/json',
@@ -4602,28 +3659,6 @@
               method: 'POST',
               headers,
               body: JSON.stringify(agendaPayload)
-            })
-          );
-        }
-
-        if (standaloneNotes.length) {
-          const notesPayload = standaloneNotes.map(n => ({
-            id: n.id,
-            user_id: sbSession.user_id,
-            user_email: sbSession.user_email,
-            title: n.title || 'Nota sem título',
-            body: n.body || '',
-            color_id: n.colorId || 'c01',
-            locked: !!n.locked,
-            created_at_ms: Number(n.createdAt) || Date.now(),
-            updated_at_ms: Number(n.updatedAt) || Date.now()
-          }));
-
-          requests.push(
-            fetch(`${sbSession.url}/rest/v1/agenda_bloco_notas?on_conflict=user_id,id`, {
-              method: 'POST',
-              headers,
-              body: JSON.stringify(notesPayload)
             })
           );
         }
@@ -4658,6 +3693,9 @@
       } catch (err) {
         console.warn('Sincronização push falhou (salvo localmente):', err);
         setSyncBadge('offline', '● Offline');
+      } finally {
+        isPushingSync = false;
+        if (pendingSyncPush) { pendingSyncPush = false; pushToSupabase(); }
       }
     }
 
