@@ -1,10 +1,10 @@
-const CACHE_NAME = 'agenda-gsm-pwa-v4';
+const CACHE_NAME = 'agenda-gsm-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
