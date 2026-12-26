@@ -1,4 +1,4 @@
-const sbConfigKey = 'agenda_gsm_supabase_cfg_v1';
+const sbConfigKey = 'agenda_gsm_supabase_cfg_v2';
 const DEFAULT_SUPABASE_CONFIG = {
   url: 'https://gunmjjselksvwtnmzcuy.supabase.co',
   key: 'sb_publishable_8owndFg-xgA5Mju_lblz6A_NTOMH8P1',
