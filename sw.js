@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-gsm-pwa-v3';
+const CACHE_NAME = 'agenda-gsm-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
