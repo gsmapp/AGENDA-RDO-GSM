@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Agenda GSM</title>
+  <meta name="theme-color" content="#ff5e00">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Agenda GSM">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
   <style>
     :root {
       /* CORES ESTRUTURAIS - AZUL PUXADO PARA O ROXO */
@@ -1065,6 +1074,7 @@
         <span class="user-email-pill" id="header-user-email" title="Colaborador autenticado"></span>
       </div>
       <div class="brand-bar-right">
+        <button class="btn-icon" id="btn-install-pwa" title="Instalar aplicativo" style="display:none;">📲 Instalar</button>
         <span class="sync-badge offline" id="header-sync-status" title="Status de sincronização na nuvem">● Local</span>
         <div class="menu-container">
           <button class="btn-icon" id="btn-menu-options" title="Opções">⋮</button>
@@ -1565,7 +1575,27 @@
     let currentActiveDay = 0;
     let autoBackupInterval = null;
     const sbConfigKey = 'agenda_gsm_supabase_cfg_v1';
-    let sbSession = JSON.parse(localStorage.getItem(sbConfigKey) || '{"url":"","key":"","table":"agenda_registros","user_id":null,"user_email":"","access_token":null,"refresh_token":null,"expires_at":0}');
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: 'https://gunmjjselksvwtnmzcuy.supabase.co',
+      key: 'sb_publishable_8owndFg-xgA5Mju_lblz6A_NTOMH8P1',
+      table: 'agenda_registros'
+    };
+    let sbSession = Object.assign(
+      {
+        url: DEFAULT_SUPABASE_CONFIG.url,
+        key: DEFAULT_SUPABASE_CONFIG.key,
+        table: DEFAULT_SUPABASE_CONFIG.table,
+        user_id: null,
+        user_email: '',
+        access_token: null,
+        refresh_token: null,
+        expires_at: 0
+      },
+      JSON.parse(localStorage.getItem(sbConfigKey) || '{}')
+    );
+    if (!sbSession.url) sbSession.url = DEFAULT_SUPABASE_CONFIG.url;
+    if (!sbSession.key) sbSession.key = DEFAULT_SUPABASE_CONFIG.key;
+    if (!sbSession.table) sbSession.table = DEFAULT_SUPABASE_CONFIG.table;
 
     function getAgendaStorageKey() {
       return sbSession.user_id ? 'agenda_data_' + sbSession.user_id : 'agenda_data';
@@ -3748,9 +3778,9 @@
     document.getElementById('btn-config-supabase').addEventListener('click', () => {
       sbEmailInput.value = sbSession.user_email || '';
       sbPassInput.value = '';
-      sbUrlInput.value = sbSession.url || '';
-      sbKeyInput.value = sbSession.key || '';
-      sbTableInput.value = sbSession.table || 'agenda_registros';
+      sbUrlInput.value = sbSession.url || DEFAULT_SUPABASE_CONFIG.url;
+      sbKeyInput.value = sbSession.key || DEFAULT_SUPABASE_CONFIG.key;
+      sbTableInput.value = sbSession.table || DEFAULT_SUPABASE_CONFIG.table;
       sbStatusEl.textContent = '';
       sbModal.classList.add('show');
     });
@@ -3773,9 +3803,9 @@
 
     document.getElementById('sb-logout').addEventListener('click', () => {
       sbSession = {
-        url: sbSession.url,
-        key: sbSession.key,
-        table: sbSession.table,
+        url: sbSession.url || DEFAULT_SUPABASE_CONFIG.url,
+        key: sbSession.key || DEFAULT_SUPABASE_CONFIG.key,
+        table: sbSession.table || DEFAULT_SUPABASE_CONFIG.table,
         user_id: null,
         user_email: '',
         access_token: null,
@@ -3808,6 +3838,51 @@
     if (sbSession.user_id) {
       pullFromSupabase();
     }
+
+    // ===== PWA: INSTALAÇÃO, OFFLINE/ONLINE & SERVICE WORKER =====
+    let deferredInstallPrompt = null;
+    const btnInstallPwa = document.getElementById('btn-install-pwa');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (btnInstallPwa) btnInstallPwa.style.display = 'inline-flex';
+    });
+
+    if (btnInstallPwa) {
+      btnInstallPwa.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        btnInstallPwa.style.display = 'none';
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (btnInstallPwa) btnInstallPwa.style.display = 'none';
+    });
+
+    window.addEventListener('online', () => {
+      if (sbSession.user_id) {
+        pullFromSupabase();
+        scheduleCloudSync();
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      setSyncBadge('offline', '● Offline');
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Falha ao registrar Service Worker:', err);
+        });
+      });
+    }
+
   </script>
 </body>
 </html>
